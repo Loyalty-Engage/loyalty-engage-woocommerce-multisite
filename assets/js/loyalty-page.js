@@ -38,17 +38,10 @@
   }
 
   function request(path, options) {
-    var merged = Object.assign({
-      headers: {
-        'Content-Type': 'application/json',
-        'X-WP-Nonce': nonce
-      }
-    }, options || {});
-
-    merged.headers = Object.assign({
-      'Content-Type': 'application/json',
-      'X-WP-Nonce': nonce
-    }, (options && options.headers) || {});
+    var merged = Object.assign({}, options || {});
+    merged.headers = { 'Content-Type': 'application/json' };
+    // Even an empty nonce header triggers WordPress cookie authentication.
+    if (!isGuest && nonce) merged.headers['X-WP-Nonce'] = nonce;
 
     return fetch(apiBase + path, merged).then(function (res) {
       return res.json().then(function (data) {
@@ -288,10 +281,9 @@
     container.appendChild(card);
   }
 
-  request('/products?includeAll=1&customerId=' + encodeURIComponent(customerId) + '&customerEmail=' + encodeURIComponent(customerEmail), {
-    method: 'GET',
-    headers: { 'X-WP-Nonce': nonce }
-  }).then(function (result) {
+  var catalogPath = '/products?includeAll=1';
+  if (!isGuest) catalogPath += '&customerId=' + encodeURIComponent(customerId) + '&customerEmail=' + encodeURIComponent(customerEmail);
+  request(catalogPath, { method: 'GET' }).then(function (result) {
     var rewardsGrid = document.getElementById('lew-rewards-grid');
     if (!rewardsGrid) return;
 

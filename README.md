@@ -1,11 +1,17 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.2 is published through the normal multisite release channel so the
+Version 0.4.3 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
+
+## Guest catalog authentication fix (0.4.3)
+
+Guest catalog requests omit the REST nonce header entirely, avoiding WordPress's
+cookie-check failure for an empty nonce. These public requests send no customer
+ID or email; authenticated redemption routes are unchanged.
 
 ## Loyalty page presentation (0.4.2)
 

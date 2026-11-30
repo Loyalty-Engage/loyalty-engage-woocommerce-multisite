@@ -63,11 +63,13 @@ test('guests see every reward and future level but can only navigate to login', 
   assert.equal(window.location.href, '/my-account/');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].options.method, 'GET');
-  assert.match(requests[0].url, /includeAll=1/);
+  assert.equal(requests[0].url, '/api/products?includeAll=1');
+  assert.equal(Object.hasOwn(requests[0].options.headers, 'X-WP-Nonce'), false);
 });
 
 test('shows configured future levels and every catalog reward', async () => {
-  const { children, elements } = await renderScenario();
+  const { children, elements, requests } = await renderScenario();
+  assert.equal(requests[0].options.headers['X-WP-Nonce'], 'nonce');
   assert.equal(elements['lew-levels-section'].hidden, false);
   assert.deepEqual(children.levels.map((level) => level.innerHTML.match(/<strong>(.*?)<\/strong>/)[1]), ['Brons', 'Zilver', 'Goud']);
   assert.match(children.levels[1].className, /is-locked/);
