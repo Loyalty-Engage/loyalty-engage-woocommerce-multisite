@@ -6,8 +6,10 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets/js/loyalty-page.js'), 'utf8');
 
-async function renderScenario(currentTier = 'Brons') {
+async function renderScenario(currentTier = 'Brons', guest = false, pageText = {}) {
   const children = { levels: [], rewards: [] };
+  const requests = [];
+  const clicks = [];
   const elements = {
     'lew-loyalty-page': { dataset: { apiBase: '/api', customerId: '1', coins: '10', points: '2000', currentTier } },
     'lew-levels-section': { hidden: true },
@@ -15,19 +17,24 @@ async function renderScenario(currentTier = 'Brons') {
     'lew-rewards-grid': { innerHTML: '', appendChild(node) { children.rewards.push(node); } },
     'lew-message': { textContent: '', className: '' }
   };
+  if (guest) {
+    elements['lew-loyalty-page'].dataset = { apiBase: '/api', customerId: '0', loginUrl: '/my-account/' };
+  }
   const document = {
     getElementById(id) { return elements[id] || null; },
-    createElement() { return { className: '', innerHTML: '', querySelector() { return { addEventListener() {} }; } }; }
+    createElement() { return { className: '', innerHTML: '', querySelector() { return { addEventListener(event, handler) { clicks.push(handler); } }; } }; }
   };
   const window = {
     lewRestNonce: 'nonce',
+    lewLoyaltyText: pageText,
+    location: { href: '' },
     lewLoyaltyLevels: [
       { name: 'Brons', requiredPoints: 0 },
       { name: 'Zilver', requiredPoints: 500 },
       { name: 'Goud', requiredPoints: 1500 }
     ]
   };
-  const fetch = () => Promise.resolve({
+  const fetch = (url, options) => { requests.push({ url, options }); return Promise.resolve({
     ok: true,
     status: 200,
     json: () => Promise.resolve({ matchedProducts: [
@@ -36,12 +43,28 @@ async function renderScenario(currentTier = 'Brons') {
       { loyalty: { title: 'Cadeaubon', product_type: 'discount_code', coinPrice: 50, sku: 'GIFT-50' } },
       { loyalty: { title: 'Gouden cadeau', product_type: 'discount_code', coinPrice: 0, requiredTier: 'Goud' } }
     ] })
-  });
+  }); };
 
   vm.runInNewContext(source, { window, document, fetch, setTimeout });
   await new Promise(setImmediate);
-  return { children, elements };
+  return { children, elements, requests, clicks, window };
 }
+
+test('guests see every reward and future level but can only navigate to login', async () => {
+  const { children, requests, clicks, window } = await renderScenario('', true);
+  assert.equal(children.rewards.length, 4);
+  assert.equal(children.levels.length, 3);
+  children.levels.forEach(level => assert.match(level.className, /is-locked/));
+  children.rewards.forEach(reward => {
+    assert.match(reward.innerHTML, /Log in om te sparen/);
+    assert.doesNotMatch(reward.innerHTML, /Cadeaubon claimen|Cadeau kiezen|<select/);
+  });
+  clicks.forEach(click => click());
+  assert.equal(window.location.href, '/my-account/');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].options.method, 'GET');
+  assert.match(requests[0].url, /includeAll=1/);
+});
 
 test('shows configured future levels and every catalog reward', async () => {
   const { children, elements } = await renderScenario();
@@ -69,4 +92,17 @@ test('a known middle title reaches earlier levels but not later levels despite h
   assert.match(children.levels[0].className, /is-reached/);
   assert.match(children.levels[1].className, /is-current/);
   assert.match(children.levels[2].className, /is-locked/);
+});
+
+test('customer-specific display names and templates do not change coin eligibility', async () => {
+  const { children } = await renderScenario('Brons', false, {
+    ui_coins_label: 'Smaakpunten', ui_points_label: 'Smaakpunten', ui_current_level: 'Jouw titel',
+    ui_gift_type: '<img src=x>', ui_coins_needed: 'Nog {{coins}} {{coinsLabel}}'
+  });
+  assert.match(children.levels[0].innerHTML, /Jouw titel/);
+  assert.match(children.levels[1].innerHTML, /Vanaf 500 Smaakpunten/);
+  assert.match(children.rewards[2].innerHTML, /50 Smaakpunten/);
+  assert.match(children.rewards[2].innerHTML, /disabled.*Nog 40 Smaakpunten/);
+  assert.doesNotMatch(children.rewards[2].innerHTML, /coins/);
+  assert.match(children.rewards[0].innerHTML, /&lt;img src=x&gt;/);
 });

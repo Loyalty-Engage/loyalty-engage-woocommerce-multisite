@@ -7,6 +7,8 @@
   var apiBase = el.dataset.apiBase || '';
   var customerId = el.dataset.customerId || '';
   var customerEmail = el.dataset.customerEmail || '';
+  var isGuest = !customerEmail && (!customerId || customerId === '0');
+  var loginUrl = el.dataset.loginUrl || '';
   var availableCoins = parseInt(el.dataset.coins || '0', 10) || 0;
   var customerPoints = parseInt(el.dataset.points || '0', 10) || 0;
   var currentTier = el.dataset.currentTier || '';
@@ -14,6 +16,20 @@
   var pointsToNextTier = parseInt(el.dataset.pointsToNextTier || '0', 10) || 0;
   var nonce = window.lewRestNonce || '';
   var messageEl = document.getElementById('lew-message');
+  var text = Object.assign({
+    ui_coins_label: 'coins', ui_points_label: 'punten', ui_current_level: 'Huidig level',
+    ui_level_from: 'Vanaf {{points}} {{pointsLabel}}', ui_level_reached: 'Behaald', ui_level_locked: 'Nog niet behaald',
+    ui_coins_needed: 'Nog {{coins}} {{coinsLabel}} nodig', ui_tier_needed: 'Beschikbaar vanaf {{tier}}',
+    ui_reward_soon: 'Binnenkort beschikbaar', ui_claim_voucher: 'Cadeaubon claimen', ui_claim_gift: 'Cadeau kiezen',
+    ui_voucher_type: 'Cadeaubon', ui_gift_type: 'Fysiek cadeau', ui_guest_cta: 'Log in om te sparen'
+  }, window.lewLoyaltyText || {});
+
+  function label(key, values) {
+    var variables = Object.assign({ coinsLabel: text.ui_coins_label, pointsLabel: text.ui_points_label }, values || {});
+    return String(text[key] || '').replace(/\{\{(\w+)\}\}/g, function (match, name) {
+      return Object.prototype.hasOwnProperty.call(variables, name) ? String(variables[name]) : match;
+    });
+  }
 
   function showMessage(message, success) {
     if (!messageEl) return;
@@ -133,6 +149,7 @@
   }
 
   function hasReachedTier(requiredTier, levels) {
+    if (isGuest) return false;
     if (!requiredTier) return true;
     if (normalizeTier(requiredTier) === normalizeTier(currentTier)) return true;
 
@@ -165,7 +182,7 @@
       badge.innerHTML =
         '<span class="lew-level__icon" aria-hidden="true">' + (isReached ? '&#10003;' : '&#128274;') + '</span>' +
         '<span class="lew-level__content"><strong>' + escapeHtml(level.name) + '</strong>' +
-        '<small>' + (isCurrent ? 'Huidig level' : (isReached ? 'Behaald' : (level.requiredPoints > 0 ? 'Vanaf ' + level.requiredPoints + ' punten' : 'Nog niet behaald'))) + '</small></span>';
+        '<small>' + escapeHtml(isCurrent ? label('ui_current_level') : (isReached ? label('ui_level_reached') : (level.requiredPoints > 0 ? label('ui_level_from', { points: level.requiredPoints }) : label('ui_level_locked')))) + '</small></span>';
       container.appendChild(badge);
     });
 
@@ -182,26 +199,30 @@
     var canAfford = availableCoins >= coins;
     var tierReached = hasReachedTier(requiredTier, levels);
     var isStorefrontClaimable = type === 'discount' || (type === 'physical' && Boolean(reward.storefront && reward.storefront.claimable));
-    var isAvailable = canAfford && tierReached && isStorefrontClaimable;
-    var buttonText = type === 'discount' ? 'Cadeaubon claimen' : 'Cadeau kiezen';
+    var isAvailable = !isGuest && canAfford && tierReached && isStorefrontClaimable;
+    var buttonText = label(type === 'discount' ? 'ui_claim_voucher' : 'ui_claim_gift');
     var lockedText = !isStorefrontClaimable
-      ? 'Binnenkort beschikbaar'
+      ? label('ui_reward_soon')
       : !tierReached
-      ? 'Beschikbaar vanaf ' + requiredTier
-      : 'Nog ' + Math.max(0, coins - availableCoins) + ' coins nodig';
+      ? label('ui_tier_needed', { tier: requiredTier })
+      : label('ui_coins_needed', { coins: Math.max(0, coins - availableCoins) });
 
     var card = document.createElement('div');
     card.className = 'lew-card' + (isAvailable ? '' : ' is-locked');
     card.innerHTML =
       (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '">' : '') +
-      '<span class="lew-card__type">' + (type === 'discount' ? 'Cadeaubon' : type === 'physical' ? 'Fysiek cadeau' : 'Reward') + '</span>' +
-      '<h3>' + escapeHtml(title) + '</h3>' +
-      '<p class="lew-card__meta">' + coins + ' coins' + (requiredTier ? ' • ' + escapeHtml(requiredTier) : '') + (requiredPoints > 0 ? ' • Vanaf ' + requiredPoints + ' punten' : '') + '</p>' +
-      buildVariantSelect(reward) +
-      '<button ' + (isAvailable ? '' : 'disabled') + '>' + (isAvailable ? buttonText : lockedText) + '</button>';
+      '<span class="lew-card__type">' + escapeHtml(type === 'discount' ? label('ui_voucher_type') : type === 'physical' ? label('ui_gift_type') : 'Reward') + '</span>' +
+      '<h3 title="' + escapeHtml(title) + '"><span class="lew-card__title">' + escapeHtml(title) + '</span></h3>' +
+      '<p class="lew-card__meta">' + coins + ' ' + escapeHtml(text.ui_coins_label) + (requiredTier ? ' • ' + escapeHtml(requiredTier) : '') + (requiredPoints > 0 ? ' • ' + escapeHtml(label('ui_level_from', { points: requiredPoints })) : '') + '</p>' +
+      (isGuest ? '' : buildVariantSelect(reward)) +
+      '<button ' + (isGuest || isAvailable ? '' : 'disabled') + '>' + escapeHtml(isGuest ? label('ui_guest_cta') : isAvailable ? buttonText : lockedText) + '</button>';
 
     var btn = card.querySelector('button');
     btn.addEventListener('click', function () {
+      if (isGuest) {
+        if (loginUrl) window.location.href = loginUrl;
+        return;
+      }
       btn.disabled = true;
       btn.textContent = 'Verwerken...';
       showMessage('', true);

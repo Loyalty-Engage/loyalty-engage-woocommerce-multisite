@@ -68,6 +68,7 @@ class LEWM_Storefront
             'product' => $frontend_context['product'],
             'cart' => $frontend_context['cart'],
             'pointsLocale' => str_replace('_', '-', get_locale()),
+            'pageText' => array_intersect_key($settings, LEWM_Settings::page_text_defaults()),
             // Existing personalization blocks redirect to cartUrl after a claim.
             // Keep them on the loyalty shop when the voucher is delivered by e-mail.
             'cartUrl' => $discount_reward_mode === 'email_gift_card' ? '#loyalty-shop' : $cart_url,
@@ -276,11 +277,10 @@ class LEWM_Storefront
             return '<div class="lew-login-prompt"><p>Loyalty Engage is momenteel uitgeschakeld.</p></div>';
         }
 
-        if (!is_user_logged_in()) {
-            return '<div class="lew-login-prompt"><p>Log in om je loyalty voordelen te bekijken.</p></div>';
-        }
-
         $user = wp_get_current_user();
+        $logged_in = is_user_logged_in();
+        $login_url = wc_get_page_permalink('myaccount');
+        $guest_prompt = '<div class="lew-login-prompt"><p>Ontdek wat je kunt sparen. Log in of maak een account aan om je saldo te bekijken en beloningen in te wisselen.</p><a href="' . esc_url($login_url) . '">Inloggen of account aanmaken</a></div>';
         wp_enqueue_style('lew-loyalty-page');
         $settings = LEWM_Settings::get_settings();
         $custom_css = LEWM_Settings::sanitize_custom_css((string) ($settings['loyalty_custom_css'] ?? ''));
@@ -288,22 +288,36 @@ class LEWM_Storefront
             wp_add_inline_style('lew-loyalty-page', $custom_css);
         }
         wp_enqueue_script('lew-loyalty-page');
-        wp_add_inline_script('lew-loyalty-page', 'window.lewRestNonce = ' . wp_json_encode(wp_create_nonce('wp_rest')) . ';', 'before');
+        wp_add_inline_script('lew-loyalty-page', 'window.lewRestNonce = ' . wp_json_encode($logged_in ? wp_create_nonce('wp_rest') : '') . ';', 'before');
         wp_add_inline_script('lew-loyalty-page', 'window.lewLoyaltyLevels = ' . wp_json_encode(self::parse_loyalty_levels((string) (LEWM_Settings::get_settings()['loyalty_levels'] ?? '')), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';', 'before');
+        wp_add_inline_script('lew-loyalty-page', 'window.lewLoyaltyText = ' . wp_json_encode(array_intersect_key($settings, LEWM_Settings::page_text_defaults()), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';', 'before');
+
+        $intro = $logged_in ? strtr($settings['rewards_intro'], [
+            '{{coins}}' => number_format_i18n((float) self::get_customer_loyalty_value($user->ID, 'lew_availableCoins')),
+            '{{coinsLabel}}' => $settings['ui_coins_label'],
+        ]) : $settings['ui_guest_intro'];
+        $sections = [
+            'levels' => '<div id="lew-levels-section" class="lew-section" hidden>' . self::render_section_heading($settings['levels_title'], $settings['levels_intro']) . '<div id="lew-levels" class="lew-levels"></div></div>',
+            'rewards' => '<div id="lew-rewards-section" class="lew-section">' . self::render_section_heading($settings['rewards_title'], $intro) . '<div id="lew-rewards-grid" class="lew-rewards-grid"><p>Rewards laden...</p></div></div>',
+        ];
+        if (($settings['loyalty_section_order'] ?? '') === 'rewards_first') {
+            $sections = array_reverse($sections);
+        }
 
         return sprintf(
-            '<div id="lew-loyalty-page" data-customer-id="%1$d" data-customer-email="%2$s" data-api-base="%3$s" data-coins="%4$s" data-points="%5$s" data-current-tier="%6$s" data-next-tier="%7$s" data-points-to-next-tier="%8$s"><div id="lew-meta-block">%9$s</div><div id="lew-levels-section" class="lew-section" hidden>%10$s<div id="lew-levels" class="lew-levels"></div></div><div id="lew-rewards-section" class="lew-section">%11$s<div id="lew-rewards-grid" class="lew-rewards-grid"><p>Rewards laden...</p></div></div><div id="lew-message" class="lew-message" aria-live="polite"></div></div>',
+            '<div id="lew-loyalty-page" class="%11$s" data-customer-id="%1$d" data-customer-email="%2$s" data-api-base="%3$s" data-coins="%4$s" data-points="%5$s" data-current-tier="%6$s" data-next-tier="%7$s" data-points-to-next-tier="%8$s" data-login-url="%12$s"><div id="lew-meta-block">%9$s</div>%10$s<div id="lew-message" class="lew-message" aria-live="polite"></div></div>',
             (int) $user->ID,
             esc_attr($user->user_email),
             esc_url(rest_url('loyalty-engage/v1')),
-            esc_attr((string) self::get_customer_loyalty_value($user->ID, 'lew_availableCoins')),
-            esc_attr((string) self::get_customer_loyalty_value($user->ID, 'lew_points')),
-            esc_attr((string) self::get_customer_loyalty_value($user->ID, 'lew_current_tier')),
-            esc_attr((string) self::get_customer_loyalty_value($user->ID, 'lew_next_tier')),
-            esc_attr((string) self::get_customer_loyalty_value($user->ID, 'lew_points_to_next_tier')),
-            self::render_loyalty_meta_block($user->ID),
-            self::render_section_heading($settings['levels_title'], $settings['levels_intro']),
-            self::render_section_heading($settings['rewards_title'], str_replace('{{coins}}', number_format_i18n((float) self::get_customer_loyalty_value($user->ID, 'lew_availableCoins')), $settings['rewards_intro']))
+            esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_availableCoins') : ''),
+            esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_points') : ''),
+            esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_current_tier') : ''),
+            esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_next_tier') : ''),
+            esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_points_to_next_tier') : ''),
+            $logged_in ? self::render_loyalty_meta_block($user->ID) : $guest_prompt,
+            implode('', $sections),
+            ($settings['reward_uniform_cards_enabled'] ?? 'no') === 'yes' ? 'lew-uniform-cards' : '',
+            esc_url($login_url)
         );
     }
 
@@ -967,7 +981,7 @@ class LEWM_Storefront
             return '';
         }
 
-        $html = '<div class="lew-section lew-meta"><h2>' . esc_html((string) ($settings['account_block_title'] ?? 'Loyalty overzicht')) . '</h2>';
+        $html = '<div class="lew-section lew-meta' . (($settings['loyalty_overview_style'] ?? 'list') === 'cards' ? ' lew-meta--cards' : '') . '"><h2>' . esc_html((string) ($settings['account_block_title'] ?? 'Loyalty overzicht')) . '</h2>';
         if (!$rows) {
             $html .= '<p>Er is nog geen loyalty data beschikbaar.</p></div>';
             return $html;

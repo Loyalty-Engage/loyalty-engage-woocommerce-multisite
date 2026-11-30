@@ -3,6 +3,14 @@
 
   var config = window.lewWooCommerce || {};
 
+  function uiLabel(key, fallback, values) {
+    var text = config.pageText || {};
+    var variables = Object.assign({ coinsLabel: text.ui_coins_label || 'coins', pointsLabel: text.ui_points_label || 'punten' }, values || {});
+    return String(Object.prototype.hasOwnProperty.call(text, key) ? text[key] : fallback).replace(/\{\{(\w+)\}\}/g, function (match, name) {
+      return Object.prototype.hasOwnProperty.call(variables, name) ? String(variables[name]) : match;
+    });
+  }
+
   function normalize(value) {
     return String(value || '').trim().toLowerCase();
   }
@@ -113,7 +121,7 @@
       level.classList.toggle('is-reached', isReached);
       level.classList.toggle('is-locked', !isReached);
       if (status) {
-        setText(status, isCurrent ? 'Huidig level' : (isReached ? 'Behaald' : (requiredPoints > 0 ? 'Vanaf ' + requiredPoints + ' punten' : 'Nog niet behaald')));
+        setText(status, isCurrent ? uiLabel('ui_current_level', 'Huidig level') : (isReached ? uiLabel('ui_level_reached', 'Behaald') : (requiredPoints > 0 ? uiLabel('ui_level_from', 'Vanaf {{points}} {{pointsLabel}}', { points: requiredPoints }) : uiLabel('ui_level_locked', 'Nog niet behaald'))));
       }
     });
 
@@ -129,8 +137,8 @@
       var tierReached = hasReachedTier(requiredTier, requiredPoints, levels);
       var isAvailable = canAfford && tierReached;
       var reason = !tierReached
-        ? 'Beschikbaar vanaf ' + requiredTier
-        : 'Nog ' + Math.max(0, coinPrice - number(config.availableCoins)) + ' coins nodig';
+        ? uiLabel('ui_tier_needed', 'Beschikbaar vanaf {{tier}}', { tier: requiredTier })
+        : uiLabel('ui_coins_needed', 'Nog {{coins}} {{coinsLabel}} nodig', { coins: Math.max(0, coinPrice - number(config.availableCoins)) });
       var reasonElement = card.querySelector('[data-lew-lock-reason]');
 
       if (!button.dataset.lewAvailableLabel) {

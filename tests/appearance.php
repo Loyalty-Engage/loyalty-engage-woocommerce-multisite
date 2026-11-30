@@ -17,12 +17,25 @@ require_once dirname(__DIR__) . '/includes/class-lew-settings.php';
 require_once dirname(__DIR__) . '/includes/class-lew-storefront.php';
 
 $settings = LEWM_Settings::sanitize([
+    'ui_coins_label' => 'Smaakpunten',
+    'ui_points_label' => 'Smaakpunten',
+    'ui_current_level' => 'Jouw titel',
+    'loyalty_section_order' => 'rewards_first',
+    'loyalty_overview_style' => 'cards',
+    'reward_uniform_cards_enabled' => 'yes',
     'levels_title' => 'Mijn titel',
     'levels_intro' => '',
     'rewards_title' => 'Onze cadeaus',
     'rewards_intro' => 'Je saldo: {{coins}} coins',
     'loyalty_custom_css' => '#lew-loyalty-page > .lew-section { color: red; }',
 ]);
+foreach (['ui_coins_label' => 'Smaakpunten', 'ui_points_label' => 'Smaakpunten', 'ui_current_level' => 'Jouw titel', 'loyalty_section_order' => 'rewards_first', 'loyalty_overview_style' => 'cards', 'reward_uniform_cards_enabled' => 'yes'] as $key => $value) {
+    if ($settings[$key] !== $value) { throw new RuntimeException('Custom page setting not preserved: ' . $key); }
+}
+$invalid = LEWM_Settings::sanitize(['loyalty_section_order' => 'injected', 'loyalty_overview_style' => 'injected', 'ui_coins_label' => '<script>Smaakpunten</script>']);
+if ($invalid['loyalty_section_order'] !== 'levels_first' || $invalid['loyalty_overview_style'] !== 'list' || str_contains($invalid['ui_coins_label'], '<')) {
+    throw new RuntimeException('Page settings must sanitize labels and validate layout choices.');
+}
 foreach (['levels_title' => 'Mijn titel', 'levels_intro' => '', 'rewards_title' => 'Onze cadeaus', 'rewards_intro' => 'Je saldo: {{coins}} coins'] as $key => $expected) {
     if ($settings[$key] !== $expected) {
         throw new RuntimeException('Appearance setting did not survive sanitization: ' . $key);
