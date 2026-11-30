@@ -1,13 +1,21 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.1 is published through the normal multisite release channel so the
+Version 0.4.2 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
 
-## Network setup (alpha)
+## Loyalty page presentation (0.4.2)
+
+- Visitors can browse all rewards and levels without logging in. Guest actions lead to the account page; personal balances and redemption remain authenticated.
+- **Teksten en weergave** controls the display names of coins and level points, level statuses, reward badges and claim/locked buttons. For example, both display names can be set to `Smaakpunten`, while redemption still uses coins and levels still use points.
+- Existing custom labels and introductions are preserved. Use `{{coins}}` and `{{coinsLabel}}` in the rewards introduction. Configure the current-tier overview field separately through its existing label setting.
+- **Vormgeving** controls whether rewards precede levels, the optional visual balance cards and uniform reward cards. Uniform cards reserve two title lines; full titles remain in the markup and title attribute. Aim for 60-80 title characters and 25-30 CTA characters; these are recommendations, not validation limits.
+- All settings apply centrally to every shop. Existing custom CSS remains supported; customer-specific example styles are not bundled in the release ZIP.
+
+## Network setup
 
 1. Network-activate this edition only; deactivate the single-site edition first. No existing single-site settings or balances are migrated automatically.
 2. In **Network Admin > Loyalty Engage**, save the central API URL, Client ID, Client Secret and Webhook Secret. Blank secret fields retain the current secret. Shop administrators cannot override these credentials through shop settings.
