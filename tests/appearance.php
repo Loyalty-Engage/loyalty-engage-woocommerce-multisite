@@ -36,6 +36,15 @@ $invalid = LEWM_Settings::sanitize(['loyalty_section_order' => 'injected', 'loya
 if ($invalid['loyalty_section_order'] !== 'levels_first' || $invalid['loyalty_overview_style'] !== 'list' || str_contains($invalid['ui_coins_label'], '<')) {
     throw new RuntimeException('Page settings must sanitize labels and validate layout choices.');
 }
+if (count(LEWM_Settings::section_orders()) !== 6 || count(array_unique(array_map('serialize', LEWM_Settings::section_orders()))) !== 6) {
+    throw new RuntimeException('All six unique permutations must be available.');
+}
+foreach (LEWM_Settings::section_orders() as $key => $order) {
+    $saved_order = LEWM_Settings::sanitize(['loyalty_section_order' => $key, 'loyalty_reward_layout' => 'banners']);
+    if ($saved_order['loyalty_section_order'] !== $key || $saved_order['loyalty_reward_layout'] !== 'banners') {
+        throw new RuntimeException('Layout choices must survive saving: ' . $key);
+    }
+}
 foreach (['levels_title' => 'Mijn titel', 'levels_intro' => '', 'rewards_title' => 'Onze cadeaus', 'rewards_intro' => 'Je saldo: {{coins}} coins'] as $key => $expected) {
     if ($settings[$key] !== $expected) {
         throw new RuntimeException('Appearance setting did not survive sanitization: ' . $key);

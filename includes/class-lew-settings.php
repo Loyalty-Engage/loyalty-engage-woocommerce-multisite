@@ -8,6 +8,18 @@ class LEWM_Settings
 {
     public const OPTION_KEY = 'lewm_settings';
 
+    public static function section_orders(): array
+    {
+        return [
+            'levels_first' => ['overview', 'levels', 'rewards'],
+            'rewards_first' => ['overview', 'rewards', 'levels'],
+            'levels_overview_rewards' => ['levels', 'overview', 'rewards'],
+            'levels_rewards_overview' => ['levels', 'rewards', 'overview'],
+            'rewards_overview_levels' => ['rewards', 'overview', 'levels'],
+            'rewards_levels_overview' => ['rewards', 'levels', 'overview'],
+        ];
+    }
+
     public static function page_text_defaults(): array
     {
         return [
@@ -74,6 +86,7 @@ class LEWM_Settings
             'loyalty_custom_css' => '',
             'loyalty_section_order' => 'levels_first',
             'loyalty_overview_style' => 'list',
+            'loyalty_reward_layout' => 'grid',
             'reward_uniform_cards_enabled' => 'no',
             'le_current_tier_enabled' => 'yes',
             'le_current_tier_label' => 'Huidige tier',
@@ -189,8 +202,9 @@ class LEWM_Settings
             'rewards_title' => sanitize_text_field((string) $merged['rewards_title']),
             'rewards_intro' => sanitize_textarea_field((string) $merged['rewards_intro']),
             'loyalty_custom_css' => self::sanitize_custom_css((string) $merged['loyalty_custom_css']),
-            'loyalty_section_order' => $merged['loyalty_section_order'] === 'rewards_first' ? 'rewards_first' : 'levels_first',
+            'loyalty_section_order' => isset(self::section_orders()[$merged['loyalty_section_order']]) ? $merged['loyalty_section_order'] : 'levels_first',
             'loyalty_overview_style' => $merged['loyalty_overview_style'] === 'cards' ? 'cards' : 'list',
+            'loyalty_reward_layout' => $merged['loyalty_reward_layout'] === 'banners' ? 'banners' : 'grid',
             'reward_uniform_cards_enabled' => $is_enabled($merged['reward_uniform_cards_enabled']),
             'le_current_tier_enabled' => $is_enabled($merged['le_current_tier_enabled']),
             'le_current_tier_label' => sanitize_text_field((string) $merged['le_current_tier_label']),
@@ -237,7 +251,7 @@ class LEWM_Settings
             'rewards' => ['title' => 'Rewards en winkelwagen', 'fields' => ['discount_reward_mode', 'max_loyalty_products_per_cart', 'minimum_order_value', 'minimum_order_value_message', 'loyalty_product_removed_message', 'free_shipping_enabled', 'free_shipping_tiers', 'loyalty_shop_personalization_enabled', 'loyalty_shop_personalization_tags', 'loyalty_shop_display_mode']],
             'levels' => ['title' => 'Levels', 'fields' => ['loyalty_levels']],
             'teksten' => ['title' => 'Teksten en weergave', 'fields' => array_merge(['pdp_points_enabled', 'pdp_points_per_currency_unit', 'pdp_points_label', 'pdp_usp_label', 'expose_customer_meta', 'account_block_title', 'levels_title', 'levels_intro', 'rewards_title', 'rewards_intro'], array_keys(self::page_text_defaults()), array_values(array_filter(array_keys(self::defaults()), static fn ($key) => str_starts_with($key, 'le_'))))],
-            'stijl' => ['title' => 'Vormgeving', 'fields' => ['loyalty_section_order', 'loyalty_overview_style', 'reward_uniform_cards_enabled', 'loyalty_custom_css']],
+            'stijl' => ['title' => 'Vormgeving', 'fields' => ['loyalty_section_order', 'loyalty_overview_style', 'loyalty_reward_layout', 'reward_uniform_cards_enabled', 'loyalty_custom_css']],
         ];
     }
 
@@ -299,6 +313,7 @@ class LEWM_Settings
             'loyalty_custom_css' => 'Eigen CSS',
             'loyalty_section_order' => 'Volgorde op loyaltypagina',
             'loyalty_overview_style' => 'Weergave saldo-overzicht',
+            'loyalty_reward_layout' => 'Weergave beloningen',
             'reward_uniform_cards_enabled' => 'Gelijke beloningskaarten',
             'ui_coins_label' => 'Naam inwisselbaar saldo (coins)',
             'ui_points_label' => 'Naam levelpunten (points)',
@@ -327,8 +342,12 @@ class LEWM_Settings
         $settings = self::get_settings();
         $labels = self::labels();
         $choices = [
-            'loyalty_section_order' => ['levels_first' => 'Overzicht, titels, beloningen', 'rewards_first' => 'Overzicht, beloningen, titels'],
+            'loyalty_section_order' => array_map(static function (array $order): string {
+                $names = ['overview' => 'Overzicht', 'levels' => 'Titels', 'rewards' => 'Beloningen'];
+                return implode(' > ', array_map(static fn ($key) => $names[$key], $order));
+            }, self::section_orders()),
             'loyalty_overview_style' => ['list' => 'Lijst', 'cards' => 'Visuele saldokaarten'],
+            'loyalty_reward_layout' => ['grid' => 'Standaard raster', 'banners' => 'Brede kaarten met afbeelding bovenaan'],
             'discount_reward_mode' => ['woocommerce_coupon' => 'WooCommerce-coupon automatisch toepassen', 'email_gift_card' => 'Cadeaukaart per e-mail, niet in winkelwagen'],
             'loyalty_shop_display_mode' => ['prioritize_matches' => 'Alle rewards, matches eerst', 'only_matching' => 'Alleen matches'],
         ];
@@ -353,6 +372,7 @@ class LEWM_Settings
             'ui_tier_needed' => 'Variabele: {{tier}}.',
             'reward_uniform_cards_enabled' => 'Reserveert twee regels voor titels en gelijke rijhoogtes. Langere titels worden visueel afgekapt; de volledige titel blijft beschikbaar via de titeltekst. Advies: 60-80 tekens voor titels en maximaal 25-30 voor CTA\'s; dit zijn geen harde limieten.',
             'loyalty_custom_css' => 'Alleen CSS, zonder style-tags. Begin selectors met #lew-loyalty-page. Geldt voor alle shops.',
+            'loyalty_reward_layout' => 'Bannerkaarten tonen beloningen onder elkaar met een brede afbeelding. De afbeelding komt uit imageUrl in Loyalty Engage, met de WooCommerce-foto als terugval. Zonder afbeelding tonen we geen verzonnen foto. Eigen CSS kan deze weergave overschrijven.',
         ];
         ?>
         <div class="wrap lewm-network-settings">

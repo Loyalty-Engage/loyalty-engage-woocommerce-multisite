@@ -38,9 +38,9 @@ async function renderScenario(currentTier = 'Brons', guest = false, pageText = {
     ok: true,
     status: 200,
     json: () => Promise.resolve({ matchedProducts: [
-      { loyalty: { title: 'Later cadeau', product_type: 'physical', coinPrice: 50, requiredLoyaltyTierName: 'Goud' }, storefront: { claimable: false } },
+      { loyalty: { title: 'Later cadeau', imageUrl: 'https://images.example/reward.jpg?size=large&fit=cover', product_type: 'physical', coinPrice: 50, requiredLoyaltyTierName: 'Goud' }, shopify: { image: 'https://images.example/wc-fallback.jpg' }, storefront: { claimable: false } },
       { loyalty: { title: 'Verrassing', product_type: 'future_type', coinPrice: 100 } },
-      { loyalty: { title: 'Cadeaubon', product_type: 'discount_code', coinPrice: 50, sku: 'GIFT-50' } },
+      { loyalty: { title: 'Cadeaubon', product_type: 'discount_code', coinPrice: 50, sku: 'GIFT-50' }, shopify: { image: 'https://images.example/wc-voucher.jpg' } },
       { loyalty: { title: 'Gouden cadeau', product_type: 'discount_code', coinPrice: 0, requiredTier: 'Goud' } }
     ] })
   }); };
@@ -107,4 +107,15 @@ test('customer-specific display names and templates do not change coin eligibili
   assert.match(children.rewards[2].innerHTML, /disabled.*Nog 40 Smaakpunten/);
   assert.doesNotMatch(children.rewards[2].innerHTML, /coins/);
   assert.match(children.rewards[0].innerHTML, /&lt;img src=x&gt;/);
+});
+
+test('renders API images first, falls back to WooCommerce and invents no missing image', async () => {
+  const { children } = await renderScenario();
+  assert.match(children.rewards[0].className, /has-image/);
+  assert.match(children.rewards[0].innerHTML, /src="https:\/\/images.example\/reward.jpg\?size=large&amp;fit=cover"/);
+  assert.match(children.rewards[0].innerHTML, /loading="lazy" decoding="async"/);
+  assert.doesNotMatch(children.rewards[0].innerHTML, /wc-fallback/);
+  assert.match(children.rewards[2].innerHTML, /src="https:\/\/images.example\/wc-voucher.jpg"/);
+  assert.doesNotMatch(children.rewards[1].innerHTML, /<img/);
+  assert.doesNotMatch(children.rewards[1].className, /has-image/);
 });

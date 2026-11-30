@@ -1,11 +1,17 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.3 is published through the normal multisite release channel so the
+Version 0.4.4 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
+
+## Section ordering and reward banners (0.4.4)
+
+- **Vormgeving > Volgorde op loyaltypagina** supports all six permutations of the overview, titles and rewards. Existing selections are preserved.
+- **Vormgeving > Weergave beloningen** offers full-width banner cards with the image above the content on mobile and desktop. The default grid remains unchanged until this option is selected. Customer CSS can override the appearance.
+- Reward images come from the Loyalty Engage `imageUrl`, with the matched WooCommerce photo as fallback. Missing images are not fabricated. Images load lazily; uniform reward card heights remain optional.
 
 ## Guest catalog authentication fix (0.4.3)
 

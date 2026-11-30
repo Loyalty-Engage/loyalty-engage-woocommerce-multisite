@@ -3,6 +3,13 @@
 define('ABSPATH', __DIR__);
 class LEWM_Settings
 {
+    public static function section_orders() {
+        return [
+            'levels_first' => ['overview', 'levels', 'rewards'], 'rewards_first' => ['overview', 'rewards', 'levels'],
+            'levels_overview_rewards' => ['levels', 'overview', 'rewards'], 'levels_rewards_overview' => ['levels', 'rewards', 'overview'],
+            'rewards_overview_levels' => ['rewards', 'overview', 'levels'], 'rewards_levels_overview' => ['rewards', 'levels', 'overview'],
+        ];
+    }
     public static $overrides = [];
     public static function page_text_defaults() { return ['ui_coins_label' => 'coins', 'ui_guest_intro' => 'Alle beloningen']; }
     public static function is_module_enabled() { return true; }
@@ -39,5 +46,15 @@ LEWM_Settings::$overrides = ['loyalty_section_order' => 'rewards_first', 'reward
 $html = LEWM_Storefront::render_loyalty_page();
 if (strpos($html, 'id="lew-rewards-section"') > strpos($html, 'id="lew-levels-section"') || !str_contains($html, 'lew-uniform-cards') || str_contains($html, '<script>')) {
     throw new RuntimeException('Section order, card setting or escaped guest intro failed.');
+}
+$ids = ['overview' => 'lew-meta-block', 'levels' => 'lew-levels-section', 'rewards' => 'lew-rewards-section'];
+foreach (LEWM_Settings::section_orders() as $key => $order) {
+    LEWM_Settings::$overrides['loyalty_section_order'] = $key;
+    LEWM_Settings::$overrides['loyalty_reward_layout'] = 'banners';
+    $html = LEWM_Storefront::render_loyalty_page();
+    $positions = array_map(static fn ($section) => strpos($html, 'id="' . $ids[$section] . '"'), $order);
+    if (!($positions[0] < $positions[1] && $positions[1] < $positions[2]) || !str_contains($html, 'lew-reward-banners')) {
+        throw new RuntimeException('Incorrect rendered section order: ' . $key);
+    }
 }
 echo "Guest loyalty page checks passed.\n";

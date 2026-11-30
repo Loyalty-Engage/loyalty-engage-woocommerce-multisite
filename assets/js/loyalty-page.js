@@ -201,9 +201,9 @@
       : label('ui_coins_needed', { coins: Math.max(0, coins - availableCoins) });
 
     var card = document.createElement('div');
-    card.className = 'lew-card' + (isAvailable ? '' : ' is-locked');
+    card.className = 'lew-card' + (image ? ' has-image' : '') + (isAvailable ? '' : ' is-locked');
     card.innerHTML =
-      (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '">' : '') +
+      (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="lazy" decoding="async">' : '') +
       '<span class="lew-card__type">' + escapeHtml(type === 'discount' ? label('ui_voucher_type') : type === 'physical' ? label('ui_gift_type') : 'Reward') + '</span>' +
       '<h3 title="' + escapeHtml(title) + '"><span class="lew-card__title">' + escapeHtml(title) + '</span></h3>' +
       '<p class="lew-card__meta">' + coins + ' ' + escapeHtml(text.ui_coins_label) + (requiredTier ? ' • ' + escapeHtml(requiredTier) : '') + (requiredPoints > 0 ? ' • ' + escapeHtml(label('ui_level_from', { points: requiredPoints })) : '') + '</p>' +

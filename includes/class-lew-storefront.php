@@ -297,15 +297,16 @@ class LEWM_Storefront
             '{{coinsLabel}}' => $settings['ui_coins_label'],
         ]) : $settings['ui_guest_intro'];
         $sections = [
+            'overview' => '<div id="lew-meta-block">' . ($logged_in ? self::render_loyalty_meta_block($user->ID) : $guest_prompt) . '</div>',
             'levels' => '<div id="lew-levels-section" class="lew-section" hidden>' . self::render_section_heading($settings['levels_title'], $settings['levels_intro']) . '<div id="lew-levels" class="lew-levels"></div></div>',
             'rewards' => '<div id="lew-rewards-section" class="lew-section">' . self::render_section_heading($settings['rewards_title'], $intro) . '<div id="lew-rewards-grid" class="lew-rewards-grid"><p>Rewards laden...</p></div></div>',
         ];
-        if (($settings['loyalty_section_order'] ?? '') === 'rewards_first') {
-            $sections = array_reverse($sections);
-        }
+        $orders = LEWM_Settings::section_orders();
+        $order = $orders[$settings['loyalty_section_order'] ?? 'levels_first'] ?? $orders['levels_first'];
+        $sections_html = implode('', array_map(static fn ($key) => $sections[$key], $order));
 
         return sprintf(
-            '<div id="lew-loyalty-page" class="%11$s" data-customer-id="%1$d" data-customer-email="%2$s" data-api-base="%3$s" data-coins="%4$s" data-points="%5$s" data-current-tier="%6$s" data-next-tier="%7$s" data-points-to-next-tier="%8$s" data-login-url="%12$s"><div id="lew-meta-block">%9$s</div>%10$s<div id="lew-message" class="lew-message" aria-live="polite"></div></div>',
+            '<div id="lew-loyalty-page" class="%10$s" data-customer-id="%1$d" data-customer-email="%2$s" data-api-base="%3$s" data-coins="%4$s" data-points="%5$s" data-current-tier="%6$s" data-next-tier="%7$s" data-points-to-next-tier="%8$s" data-login-url="%11$s">%9$s<div id="lew-message" class="lew-message" aria-live="polite"></div></div>',
             (int) $user->ID,
             esc_attr($user->user_email),
             esc_url(rest_url('loyalty-engage/v1')),
@@ -314,9 +315,8 @@ class LEWM_Storefront
             esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_current_tier') : ''),
             esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_next_tier') : ''),
             esc_attr($logged_in ? (string) self::get_customer_loyalty_value($user->ID, 'lew_points_to_next_tier') : ''),
-            $logged_in ? self::render_loyalty_meta_block($user->ID) : $guest_prompt,
-            implode('', $sections),
-            ($settings['reward_uniform_cards_enabled'] ?? 'no') === 'yes' ? 'lew-uniform-cards' : '',
+            $sections_html,
+            trim((($settings['reward_uniform_cards_enabled'] ?? 'no') === 'yes' ? 'lew-uniform-cards ' : '') . (($settings['loyalty_reward_layout'] ?? 'grid') === 'banners' ? 'lew-reward-banners' : '')),
             esc_url($login_url)
         );
     }

@@ -228,3 +228,90 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Optional banner layout: API images stay above the content on every device. */
+#lew-loyalty-page.lew-reward-banners .lew-rewards-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+#lew-loyalty-page.lew-reward-banners .lew-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto;
+  align-items: start;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-style: solid;
+  border-radius: 20px;
+  background: var(--lew-reward-background, #faf8f5);
+}
+#lew-loyalty-page.lew-reward-banners .lew-card > img {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  max-width: none;
+  height: clamp(160px, 30vw, 320px);
+  min-height: 0;
+  margin: 0;
+  border-radius: 0;
+  object-fit: var(--lew-reward-image-fit, cover);
+  object-position: center;
+}
+#lew-loyalty-page.lew-reward-banners .lew-card__type {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  z-index: 1;
+  max-width: calc(100% - 40px);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--lew-reward-badge-background, #e8f4ff);
+  color: var(--lew-reward-badge-color, #153050);
+  overflow-wrap: anywhere;
+}
+#lew-loyalty-page.lew-reward-banners .lew-card > h3 {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  padding: 20px 24px 16px;
+  overflow-wrap: anywhere;
+}
+#lew-loyalty-page.lew-reward-banners .lew-card:not(.has-image) > h3 { padding-top: 72px; }
+#lew-loyalty-page.lew-reward-banners .lew-card__meta {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: center;
+  min-width: 0;
+  margin: 0 16px 24px 24px;
+  overflow-wrap: anywhere;
+}
+#lew-loyalty-page.lew-reward-banners .lew-card > button {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: center;
+  justify-self: end;
+  min-width: 0;
+  max-width: calc(100% - 24px);
+  min-height: 44px;
+  margin: 0 24px 24px 0;
+  padding: 12px 24px;
+  border-radius: 999px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#lew-loyalty-page.lew-reward-banners .lew-card__select {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  width: calc(100% - 48px);
+  margin: 0 24px 16px;
+}
+#lew-loyalty-page.lew-reward-banners .lew-card:has(> select) > .lew-card__meta,
+#lew-loyalty-page.lew-reward-banners .lew-card:has(> select) > button { grid-row: 4; }
+@media (max-width: 560px) {
+  #lew-loyalty-page.lew-reward-banners .lew-card__meta { grid-column: 1 / -1; margin-bottom: 12px; }
+  #lew-loyalty-page.lew-reward-banners .lew-card > button { grid-column: 1 / -1; grid-row: 4; justify-self: start; margin-left: 24px; }
+  #lew-loyalty-page.lew-reward-banners .lew-card:has(> select) > button { grid-row: 5; }
+}
