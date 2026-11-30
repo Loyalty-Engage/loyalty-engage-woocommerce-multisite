@@ -1,11 +1,17 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.5 is published through the normal multisite release channel so the
+Version 0.4.6 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
+
+## Reward names and existing subtitles (0.4.6)
+
+- Reward titles now expose `.lew-card__name` and `.lew-card__subtitle` spans when a subtitle is available. The subtitle uses the Loyalty Engage description (`shortDescription` in the upstream API), falling back to the suffix after a spaced dash in the title.
+- For a title such as `Bourgondisch Bossem - Een culinair verblijf ...`, the displayed name is the part before the spaced dash. Names without a separator remain intact. Text is escaped, the original full title remains in the title attribute, and claim eligibility is unchanged.
+- The complete customer stylesheet is in [examples/smaakgenot-loyalty-cards-responsive.css](examples/smaakgenot-loyalty-cards-responsive.css). Replace **Vormgeving > Eigen CSS** with its contents after updating the plugin. It provides compact equal-height cards, a desktop card grid, smaller non-bold subtitles, hidden numeric reward requirements and the visual order overview/rewards/titles. These customer-specific choices are not applied automatically to other tenants.
 
 ## Separately styled reward requirements (0.4.5)
 

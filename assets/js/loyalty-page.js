@@ -72,6 +72,16 @@
       '</select>';
   }
 
+  function rewardTitleHtml(title, description) {
+    var parts = String(title).match(/^(.+?)(\s+[-\u2013\u2014]\s+)(.+)$/);
+    var subtitle = typeof description === 'string' ? description.trim() : '';
+    if (!subtitle && parts) subtitle = parts[3];
+    if (!subtitle) return escapeHtml(title);
+    return '<span class="lew-card__name">' + escapeHtml(parts ? parts[1] : title) + '</span>' +
+      '<span class="lew-card__title-separator">' + escapeHtml(parts ? parts[2] : ' - ') + '</span>' +
+      '<span class="lew-card__subtitle">' + escapeHtml(subtitle) + '</span>';
+  }
+
   function getDefaultVariantId(reward) {
     if (reward.shopify && reward.shopify.variantId) {
       return String(reward.shopify.variantId);
@@ -205,7 +215,7 @@
     card.innerHTML =
       (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="lazy" decoding="async">' : '') +
       '<span class="lew-card__type">' + escapeHtml(type === 'discount' ? label('ui_voucher_type') : type === 'physical' ? label('ui_gift_type') : 'Reward') + '</span>' +
-      '<h3 title="' + escapeHtml(title) + '"><span class="lew-card__title">' + escapeHtml(title) + '</span></h3>' +
+      '<h3 title="' + escapeHtml(title) + '"><span class="lew-card__title">' + rewardTitleHtml(title, reward.loyalty && reward.loyalty.description) + '</span></h3>' +
       '<p class="lew-card__meta">' + coins + ' ' + escapeHtml(text.ui_coins_label) + (requiredTier ? ' • ' + escapeHtml(requiredTier) : '') + (requiredPoints > 0 ? '<span class="lew-card__requirement"> • ' + escapeHtml(label('ui_level_from', { points: requiredPoints })) + '</span>' : '') + '</p>' +
       (isGuest ? '' : buildVariantSelect(reward)) +
       '<button ' + (isGuest || isAvailable ? '' : 'disabled') + '>' + escapeHtml(isGuest ? label('ui_guest_cta') : isAvailable ? buttonText : lockedText) + '</button>';

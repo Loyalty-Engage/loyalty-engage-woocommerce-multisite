@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets/js/loyalty-page.js'), 'utf8');
 
-async function renderScenario(currentTier = 'Brons', guest = false, pageText = {}) {
+async function renderScenario(currentTier = 'Brons', guest = false, pageText = {}, description = '') {
   const children = { levels: [], rewards: [] };
   const requests = [];
   const clicks = [];
@@ -38,7 +38,7 @@ async function renderScenario(currentTier = 'Brons', guest = false, pageText = {
     ok: true,
     status: 200,
     json: () => Promise.resolve({ matchedProducts: [
-      { loyalty: { title: 'Later cadeau', imageUrl: 'https://images.example/reward.jpg?size=large&fit=cover', product_type: 'physical', coinPrice: 50, requiredLoyaltyTierName: 'Goud' }, shopify: { image: 'https://images.example/wc-fallback.jpg' }, storefront: { claimable: false } },
+      { loyalty: { title: 'Later cadeau - Een <img src=x> verblijf', description, imageUrl: 'https://images.example/reward.jpg?size=large&fit=cover', product_type: 'physical', coinPrice: 50, requiredLoyaltyTierName: 'Goud' }, shopify: { image: 'https://images.example/wc-fallback.jpg' }, storefront: { claimable: false } },
       { loyalty: { title: 'Verrassing', product_type: 'future_type', coinPrice: 100 } },
       { loyalty: { title: 'Cadeaubon', product_type: 'discount_code', coinPrice: 50, sku: 'GIFT-50' }, shopify: { image: 'https://images.example/wc-voucher.jpg' } },
       { loyalty: { title: 'Gouden cadeau', product_type: 'discount_code', coinPrice: 0, requiredTier: 'Goud', requiredPoints: 1500 } }
@@ -125,4 +125,22 @@ test('marks only the numeric level requirement for optional CSS hiding', async (
   assert.match(children.rewards[3].innerHTML, /<span class="lew-card__requirement">.*Vanaf 1500 punten<\/span>/);
   assert.match(children.rewards[3].innerHTML, /disabled.*Beschikbaar vanaf Goud/);
   assert.doesNotMatch(children.rewards[2].innerHTML, /lew-card__requirement/);
+});
+
+test('exposes title suffixes for styling without changing the full title or inserting HTML', async () => {
+  const { children } = await renderScenario();
+  assert.match(children.rewards[0].innerHTML, /<span class="lew-card__name">Later cadeau<\/span>/);
+  assert.match(children.rewards[0].innerHTML, /<span class="lew-card__subtitle">Een &lt;img src=x&gt; verblijf<\/span>/);
+  assert.match(children.rewards[0].innerHTML, /title="Later cadeau - Een &lt;img src=x&gt; verblijf"/);
+  assert.doesNotMatch(children.rewards[0].innerHTML, /<img src=x>/);
+  assert.doesNotMatch(children.rewards[2].innerHTML, /lew-card__subtitle/);
+});
+
+test('prefers the existing API description over the long title suffix', async () => {
+  const { children } = await renderScenario('Brons', false, {}, 'De bestaande API-subtitel <strong>veilig</strong>');
+  const html = children.rewards[0].innerHTML;
+  assert.match(html, /<span class="lew-card__name">Later cadeau<\/span>/);
+  assert.match(html, /<span class="lew-card__subtitle">De bestaande API-subtitel &lt;strong&gt;veilig&lt;\/strong&gt;<\/span>/);
+  assert.doesNotMatch(html, /<span class="lew-card__subtitle">Een/);
+  assert.match(html, /disabled/);
 });
