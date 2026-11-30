@@ -1,11 +1,19 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.4 is published through the normal multisite release channel so the
+Version 0.4.5 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
+
+## Separately styled reward requirements (0.4.5)
+
+The numeric level requirement in reward cards now has its own `.lew-card__requirement`
+span, including its separator. Customer CSS can hide this text without hiding the
+coin price or required title. The default display and all redemption requirements
+are unchanged. Customer-specific card sizing and typography remain custom CSS,
+and the physical-reward badge remains configurable under **Teksten en weergave**.
 
 ## Section ordering and reward banners (0.4.4)
 

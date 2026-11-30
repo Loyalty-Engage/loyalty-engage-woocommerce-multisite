@@ -41,7 +41,7 @@ async function renderScenario(currentTier = 'Brons', guest = false, pageText = {
       { loyalty: { title: 'Later cadeau', imageUrl: 'https://images.example/reward.jpg?size=large&fit=cover', product_type: 'physical', coinPrice: 50, requiredLoyaltyTierName: 'Goud' }, shopify: { image: 'https://images.example/wc-fallback.jpg' }, storefront: { claimable: false } },
       { loyalty: { title: 'Verrassing', product_type: 'future_type', coinPrice: 100 } },
       { loyalty: { title: 'Cadeaubon', product_type: 'discount_code', coinPrice: 50, sku: 'GIFT-50' }, shopify: { image: 'https://images.example/wc-voucher.jpg' } },
-      { loyalty: { title: 'Gouden cadeau', product_type: 'discount_code', coinPrice: 0, requiredTier: 'Goud' } }
+      { loyalty: { title: 'Gouden cadeau', product_type: 'discount_code', coinPrice: 0, requiredTier: 'Goud', requiredPoints: 1500 } }
     ] })
   }); };
 
@@ -118,4 +118,11 @@ test('renders API images first, falls back to WooCommerce and invents no missing
   assert.match(children.rewards[2].innerHTML, /src="https:\/\/images.example\/wc-voucher.jpg"/);
   assert.doesNotMatch(children.rewards[1].innerHTML, /<img/);
   assert.doesNotMatch(children.rewards[1].className, /has-image/);
+});
+
+test('marks only the numeric level requirement for optional CSS hiding', async () => {
+  const { children } = await renderScenario();
+  assert.match(children.rewards[3].innerHTML, /<span class="lew-card__requirement">.*Vanaf 1500 punten<\/span>/);
+  assert.match(children.rewards[3].innerHTML, /disabled.*Beschikbaar vanaf Goud/);
+  assert.doesNotMatch(children.rewards[2].innerHTML, /lew-card__requirement/);
 });

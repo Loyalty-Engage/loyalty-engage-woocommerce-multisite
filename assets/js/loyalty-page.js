@@ -206,7 +206,7 @@
       (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="lazy" decoding="async">' : '') +
       '<span class="lew-card__type">' + escapeHtml(type === 'discount' ? label('ui_voucher_type') : type === 'physical' ? label('ui_gift_type') : 'Reward') + '</span>' +
       '<h3 title="' + escapeHtml(title) + '"><span class="lew-card__title">' + escapeHtml(title) + '</span></h3>' +
-      '<p class="lew-card__meta">' + coins + ' ' + escapeHtml(text.ui_coins_label) + (requiredTier ? ' • ' + escapeHtml(requiredTier) : '') + (requiredPoints > 0 ? ' • ' + escapeHtml(label('ui_level_from', { points: requiredPoints })) : '') + '</p>' +
+      '<p class="lew-card__meta">' + coins + ' ' + escapeHtml(text.ui_coins_label) + (requiredTier ? ' • ' + escapeHtml(requiredTier) : '') + (requiredPoints > 0 ? '<span class="lew-card__requirement"> • ' + escapeHtml(label('ui_level_from', { points: requiredPoints })) + '</span>' : '') + '</p>' +
       (isGuest ? '' : buildVariantSelect(reward)) +
       '<button ' + (isGuest || isAvailable ? '' : 'disabled') + '>' + escapeHtml(isGuest ? label('ui_guest_cta') : isAvailable ? buttonText : lockedText) + '</button>';
 
