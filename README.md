@@ -7,10 +7,41 @@ See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and th
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
 
+## Independent page blocks (unreleased)
+
+**Network Admin > Loyalty Engage > Blokken** contains independent switches for
+the overview, titles, rewards and progress block. The progress switch moves here;
+its labels and CTA remain under **Voortgangsblok**. Existing overview/title/reward
+blocks default to enabled, and the previous progress preference is preserved.
+Switching a block off removes its HTML instead of only hiding it with CSS.
+Level conditions still apply to claims when the title list is hidden. Titles can
+render without the reward grid; the catalog is not fetched when both are disabled.
+The overview switch affects the loyalty page, not unrelated account widgets.
+
+## Refined progress text (unreleased)
+
+The progress block additionally supports a configurable counter template, optional
+percentage and an optional information notice. Empty remaining-point messages are
+omitted. For SmaakGenot, configure the existing/new fields as follows:
+
+- Current label: `Jouw titel`
+- Next label: `Nog {{remaining}} {{pointsLabel}} tot {{nextTier}}`
+- Counter: `{{points}} / {{target}} {{pointsLabel}}`
+- Percentage: disabled; remaining-point message: empty
+- Intro: `Met elke aankoop bij onze makers spaar je voor bijzondere beloningen.`
+- Notice: `Het inwisselen van Smaakpunten heeft geen invloed op je titel of voortgang.`
+- Button: `Ontdek meer makers`; keep the desired makers/shop URL
+
+The customer stylesheet sets the CTA to `#046BD2`, hides the duplicate percentage
+and remaining text, and places the progress block first. A separate spendable-coin
+CTA can target the existing `#lew-rewards-section` anchor; no extra balance block
+is introduced by this change. These display changes do not alter points or coins.
+
 ## Optional fourth progress block (0.4.7)
 
-**Network Admin > Loyalty Engage > Voortgangsblok** enables a fourth section after
-the overview, levels and rewards. It is off by default and only renders for logged-in
+**Network Admin > Loyalty Engage > Blokken** enables the progress section;
+**Voortgangsblok** configures its content. It follows the overview, levels and rewards
+unless custom CSS changes the order. It is off by default and only renders for logged-in
 customers. Labels, explanatory text, highest/unknown-state messages, button label
 and button URL are managed centrally. The button requires both a valid URL and label;
 a relative path such as `/shops/` points to the current shop.

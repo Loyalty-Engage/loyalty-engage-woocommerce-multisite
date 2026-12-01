@@ -346,6 +346,10 @@
 #lew-loyalty-page .lew-progress__percentage { margin: 6px 0 18px; text-align: right; color: var(--lew-progress-muted); font-size: 13px; }
 #lew-loyalty-page .lew-progress__message { margin: 0 0 12px; color: var(--lew-progress-text); font-size: 21px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 #lew-loyalty-page .lew-progress__intro { margin: 0 0 24px; color: var(--lew-progress-muted); line-height: 1.6; overflow-wrap: anywhere; }
+#lew-loyalty-page .lew-progress__track { margin-bottom: 20px; }
+#lew-loyalty-page .lew-progress__percentage { margin-top: -14px; }
+#lew-loyalty-page .lew-progress__notice { margin: 0 0 24px; color: var(--lew-progress-muted); font-size: 14px; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
+#lew-loyalty-page .lew-progress__summary strong { flex-shrink: 1; text-align: right; overflow-wrap: anywhere; }
 #lew-loyalty-page .lew-progress__button { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; min-height: 52px; padding: 14px 20px; box-sizing: border-box; border-radius: 999px; background: var(--lew-progress-button); color: #fff; font-weight: 600; text-decoration: none; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 #lew-loyalty-page .lew-progress__button:focus-visible { outline: 3px solid var(--lew-progress-text); outline-offset: 3px; }
 @keyframes lewm-progress-fill { from { width: 0; } to { width: var(--lew-progress-percent); } }

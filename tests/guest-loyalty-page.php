@@ -61,4 +61,15 @@ foreach (LEWM_Settings::section_orders() as $key => $order) {
         throw new RuntimeException('Incorrect rendered section order: ' . $key);
     }
 }
+for ($mask = 0; $mask < 8; $mask++) {
+    foreach (array_keys($ids) as $index => $section) {
+        LEWM_Settings::$overrides[$section . '_block_enabled'] = ($mask & (1 << $index)) ? 'yes' : 'no';
+    }
+    $html = LEWM_Storefront::render_loyalty_page();
+    foreach (array_keys($ids) as $index => $section) {
+        if (str_contains($html, 'id="' . $ids[$section] . '"') !== (bool) ($mask & (1 << $index))) {
+            throw new RuntimeException('Disabled blocks must be absent from HTML, not merely hidden: ' . $section);
+        }
+    }
+}
 echo "Guest loyalty page checks passed.\n";

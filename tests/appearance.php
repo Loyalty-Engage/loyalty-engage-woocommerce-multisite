@@ -84,11 +84,40 @@ try {
     LEWM_Settings::prepare_section('unknown', [], $current);
     throw new RuntimeException('Unknown sections must be rejected.');
 } catch (InvalidArgumentException $expected) {}
-$saved = LEWM_Settings::prepare_section('voortgang', ['progress_block_enabled' => 'yes', 'progress_button_url' => '/shops/', 'progress_button_label' => 'Ontdek {{currentTier}}', 'progress_intro' => '<b>Een tekst</b>'], $current);
+$saved = LEWM_Settings::prepare_section('voortgang', ['progress_button_url' => '/shops/', 'progress_button_label' => 'Ontdek {{currentTier}}', 'progress_intro' => '<b>Een tekst</b>'], array_replace($current, ['progress_block_enabled' => 'yes']));
 if ($saved['progress_block_enabled'] !== 'yes' || $saved['progress_button_url'] !== '/shops/' || $saved['progress_button_label'] !== 'Ontdek {{currentTier}}' || $saved['progress_intro'] !== 'Een tekst' || $saved['levels_title'] !== 'Existing title') {
     throw new RuntimeException('Progress settings must save centrally and preserve other sections.');
 }
 if (LEWM_Settings::defaults()['progress_block_enabled'] !== 'no') {
     throw new RuntimeException('Existing installs must not gain an unsolicited fourth block.');
+}
+$saved = LEWM_Settings::prepare_section('voortgang', ['progress_block_enabled' => 'yes', 'progress_percentage_enabled' => 'no', 'progress_remaining_label' => '', 'progress_counter_label' => '{{points}} / {{target}} {{pointsLabel}}', 'progress_notice' => '<b>Geen invloed op je titel</b>'], $current);
+if ($saved['progress_percentage_enabled'] !== 'no' || $saved['progress_remaining_label'] !== '' || $saved['progress_notice'] !== 'Geen invloed op je titel' || $saved['progress_counter_label'] !== '{{points}} / {{target}} {{pointsLabel}}') {
+    throw new RuntimeException('Refined progress display settings must save without losing templates.');
+}
+$saved = LEWM_Settings::prepare_section('blokken', ['progress_block_enabled' => 'yes', 'rewards_block_enabled' => 'yes'], $current);
+if ($saved['overview_block_enabled'] !== 'no' || $saved['levels_block_enabled'] !== 'no' || $saved['rewards_block_enabled'] !== 'yes' || $saved['progress_block_enabled'] !== 'yes' || $saved['levels_title'] !== 'Existing title' || $saved['review_export_enabled'] !== 'yes') {
+    throw new RuntimeException('Each block must toggle independently without resetting unrelated settings.');
+}
+foreach (['overview_block_enabled', 'levels_block_enabled', 'rewards_block_enabled'] as $key) {
+    if (LEWM_Settings::defaults()[$key] !== 'yes') { throw new RuntimeException('Existing page blocks must remain enabled by default.'); }
+}
+function current_user_can($capability) { return $capability === 'manage_network_options'; }
+function network_admin_url($path) { return 'https://network.example/' . $path; }
+function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function checked($value, $expected) { if ($value === $expected) { echo 'checked="checked"'; } }
+function wp_nonce_field($action) {}
+function submit_button($label) {}
+ob_start();
+LEWM_Settings::render_page('blokken');
+$admin_html = ob_get_clean();
+if (substr_count($admin_html, 'type="checkbox"') !== 4) {
+    throw new RuntimeException('The block settings page must show all four switches.');
+}
+foreach (['overview', 'levels', 'rewards', 'progress'] as $block) {
+    if (!preg_match('/<input[^>]*id="lewm-' . $block . '_block_enabled"[^>]*>/', $admin_html, $match) || str_contains($match[0], 'checked=') !== ($block !== 'progress')) {
+        throw new RuntimeException('Incorrect block checkbox or legacy default: ' . $block);
+    }
 }
 echo "Appearance settings and output tests passed.\n";

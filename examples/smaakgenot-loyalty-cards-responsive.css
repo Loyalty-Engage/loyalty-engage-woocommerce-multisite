@@ -563,3 +563,15 @@
 #lew-loyalty-page .lew-progress__title { font-size: clamp(26px, 4vw, 36px); }
 #lew-loyalty-page .lew-progress__message { font-size: 22px; }
 #lew-loyalty-page .lew-progress__button { font-family: inherit; }
+
+/* Refined title/level block; copy settings from the accompanying documentation. */
+#lew-loyalty-page > #lew-progress-section { order: -1; }
+#lew-loyalty-page .lew-progress { --lew-progress-button: #046bd2; }
+#lew-loyalty-page .lew-progress__percentage,
+#lew-loyalty-page .lew-progress.is-progress .lew-progress__message { display: none; }
+#lew-loyalty-page .lew-progress__track { margin-bottom: 22px; }
+#lew-loyalty-page .lew-progress__summary { flex-wrap: wrap; }
+#lew-loyalty-page .lew-progress__summary strong { flex-shrink: 1; text-align: right; overflow-wrap: anywhere; }
+#lew-loyalty-page .lew-progress__notice { margin: 0 0 24px; color: var(--sg-text); font-size: 14px; font-weight: 400; line-height: 1.6; }
+#lew-loyalty-page .lew-progress__button,
+#lew-loyalty-page .lew-progress__button:hover { background: #046bd2; color: #fff; }

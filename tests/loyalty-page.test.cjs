@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets/js/loyalty-page.js'), 'utf8');
 
-async function renderScenario(currentTier = 'Brons', guest = false, pageText = {}, description = '') {
+async function renderScenario(currentTier = 'Brons', guest = false, pageText = {}, description = '', display = {}) {
   const children = { levels: [], rewards: [] };
   const requests = [];
   const clicks = [];
@@ -20,6 +20,11 @@ async function renderScenario(currentTier = 'Brons', guest = false, pageText = {
   if (guest) {
     elements['lew-loyalty-page'].dataset = { apiBase: '/api', customerId: '0', loginUrl: '/my-account/' };
   }
+  if (display.levels === false) {
+    delete elements['lew-levels'];
+    delete elements['lew-levels-section'];
+  }
+  if (display.rewards === false) delete elements['lew-rewards-grid'];
   const document = {
     getElementById(id) { return elements[id] || null; },
     createElement() { return { className: '', innerHTML: '', querySelector() { return { addEventListener(event, handler) { clicks.push(handler); } }; } }; }
@@ -34,7 +39,7 @@ async function renderScenario(currentTier = 'Brons', guest = false, pageText = {
       { name: 'Goud', requiredPoints: 1500 }
     ]
   };
-  const fetch = (url, options) => { requests.push({ url, options }); return Promise.resolve({
+  const fetch = (url, options) => { requests.push({ url, options }); if (display.catalogFails) return Promise.reject(new Error('Offline')); return Promise.resolve({
     ok: true,
     status: 200,
     json: () => Promise.resolve({ matchedProducts: [
@@ -143,4 +148,32 @@ test('prefers the existing API description over the long title suffix', async ()
   assert.match(html, /<span class="lew-card__subtitle">De bestaande API-subtitel &lt;strong&gt;veilig&lt;\/strong&gt;<\/span>/);
   assert.doesNotMatch(html, /<span class="lew-card__subtitle">Een/);
   assert.match(html, /disabled/);
+});
+
+test('levels still render while the rewards block is disabled', async () => {
+  const { children, elements, requests } = await renderScenario('Brons', false, {}, '', { rewards: false });
+  assert.equal(children.levels.length, 3);
+  assert.equal(elements['lew-levels-section'].hidden, false);
+  assert.equal(children.rewards.length, 0);
+  assert.equal(requests.length, 1);
+});
+
+test('configured levels remain visible if the catalog fails and rewards are disabled', async () => {
+  const { children, elements } = await renderScenario('Brons', false, {}, '', { rewards: false, catalogFails: true });
+  assert.equal(children.levels.length, 3);
+  assert.equal(elements['lew-levels-section'].hidden, false);
+});
+
+test('rewards retain tier restrictions when the titles block is disabled', async () => {
+  const { children } = await renderScenario('Zilver', false, {}, '', { levels: false });
+  assert.equal(children.levels.length, 0);
+  assert.equal(children.rewards.length, 4);
+  assert.match(children.rewards[3].innerHTML, /disabled.*Beschikbaar vanaf Goud/);
+});
+
+test('no catalog request is made when both titles and rewards are disabled', async () => {
+  const { children, requests } = await renderScenario('Brons', false, {}, '', { levels: false, rewards: false });
+  assert.equal(requests.length, 0);
+  assert.equal(children.levels.length, 0);
+  assert.equal(children.rewards.length, 0);
 });

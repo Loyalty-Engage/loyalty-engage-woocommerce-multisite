@@ -297,9 +297,9 @@ class LEWM_Storefront
             '{{coinsLabel}}' => $settings['ui_coins_label'],
         ]) : $settings['ui_guest_intro'];
         $sections = [
-            'overview' => '<div id="lew-meta-block">' . ($logged_in ? self::render_loyalty_meta_block($user->ID) : $guest_prompt) . '</div>',
-            'levels' => '<div id="lew-levels-section" class="lew-section" hidden>' . self::render_section_heading($settings['levels_title'], $settings['levels_intro']) . '<div id="lew-levels" class="lew-levels"></div></div>',
-            'rewards' => '<div id="lew-rewards-section" class="lew-section">' . self::render_section_heading($settings['rewards_title'], $intro) . '<div id="lew-rewards-grid" class="lew-rewards-grid"><p>Rewards laden...</p></div></div>',
+            'overview' => ($settings['overview_block_enabled'] ?? 'yes') === 'yes' ? '<div id="lew-meta-block">' . ($logged_in ? self::render_loyalty_meta_block($user->ID) : $guest_prompt) . '</div>' : '',
+            'levels' => ($settings['levels_block_enabled'] ?? 'yes') === 'yes' ? '<div id="lew-levels-section" class="lew-section" hidden>' . self::render_section_heading($settings['levels_title'], $settings['levels_intro']) . '<div id="lew-levels" class="lew-levels"></div></div>' : '',
+            'rewards' => ($settings['rewards_block_enabled'] ?? 'yes') === 'yes' ? '<div id="lew-rewards-section" class="lew-section">' . self::render_section_heading($settings['rewards_title'], $intro) . '<div id="lew-rewards-grid" class="lew-rewards-grid"><p>Rewards laden...</p></div></div>' : '',
         ];
         $orders = LEWM_Settings::section_orders();
         $order = $orders[$settings['loyalty_section_order'] ?? 'levels_first'] ?? $orders['levels_first'];
@@ -408,14 +408,22 @@ class LEWM_Storefront
         $html .= '</div></div>';
         if ($progress['state'] === 'progress') {
             $summary = $variables['{{points}}'] . ' / ' . $variables['{{target}}'];
-            $html .= '<div class="lew-progress__summary"><span>' . $text('progress_next_label') . '</span><strong>' . esc_html($summary) . '</strong></div>';
+            $html .= '<div class="lew-progress__summary"><span>' . $text('progress_next_label') . '</span>' . ($settings['progress_counter_label'] !== '' ? '<strong>' . $text('progress_counter_label') . '</strong>' : '') . '</div>';
             $html .= '<div class="lew-progress__track" role="progressbar" aria-label="' . $text('progress_next_label') . '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . esc_attr((string) $progress['percentage']) . '" aria-valuetext="' . esc_attr($summary . ' ' . $variables['{{pointsLabel}}']) . '"><span class="lew-progress__fill" style="--lew-progress-percent:' . esc_attr((string) $progress['percentage']) . '%"></span></div>';
-            $html .= '<p class="lew-progress__percentage">' . esc_html($variables['{{percentage}}']) . '%</p><p class="lew-progress__message">' . $text('progress_remaining_label') . '</p>';
+            if ($settings['progress_percentage_enabled'] === 'yes') {
+                $html .= '<p class="lew-progress__percentage">' . esc_html($variables['{{percentage}}']) . '%</p>';
+            }
+            if ($settings['progress_remaining_label'] !== '') {
+                $html .= '<p class="lew-progress__message">' . $text('progress_remaining_label') . '</p>';
+            }
         } else {
             $html .= '<p class="lew-progress__message">' . $text($progress['state'] === 'complete' ? 'progress_complete_label' : 'progress_unknown_label') . '</p>';
         }
         if ($settings['progress_intro'] !== '') {
             $html .= '<p class="lew-progress__intro">' . nl2br($text('progress_intro')) . '</p>';
+        }
+        if ($settings['progress_notice'] !== '') {
+            $html .= '<p class="lew-progress__notice">' . nl2br($text('progress_notice')) . '</p>';
         }
         $url = esc_url((string) $settings['progress_button_url'], ['http', 'https']);
         if ($url !== '' && $settings['progress_button_label'] !== '') {

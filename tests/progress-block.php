@@ -64,4 +64,21 @@ foreach (['', 'javascript:alert(1)'] as $bad_link) {
 }
 $html = LEWM_Storefront::render_progress_block(1, array_replace($settings, ['progress_current_label' => '<script>alert(1)</script>', 'progress_intro' => '<img src=x>']));
 expect_progress(!str_contains($html, '<script>') && !str_contains($html, '<img'), 'Custom text must be escaped.');
+$refined = array_replace($settings, [
+    'progress_current_label' => 'Jouw titel',
+    'progress_next_label' => 'Nog {{remaining}} {{pointsLabel}} tot {{nextTier}}',
+    'progress_counter_label' => '{{points}} / {{target}} {{pointsLabel}}',
+    'progress_percentage_enabled' => 'no',
+    'progress_remaining_label' => '',
+    'progress_notice' => 'Het inwisselen van {{pointsLabel}} heeft geen invloed op je titel of voortgang.',
+]);
+$html = LEWM_Storefront::render_progress_block(1, $refined);
+foreach (['Jouw titel', 'Nog 32 Smaakpunten tot Fijnproever', '168 / 200 Smaakpunten', 'Het inwisselen van Smaakpunten heeft geen invloed op je titel of voortgang.', 'aria-valuenow="84"'] as $expected) {
+    expect_progress(str_contains($html, $expected), 'Missing configurable refined text: ' . $expected);
+}
+expect_progress(!str_contains($html, 'lew-progress__percentage') && !str_contains($html, 'lew-progress__message'), 'Disabled percentage and empty remaining message must not render.');
+$html = LEWM_Storefront::render_progress_block(1, array_replace($refined, ['progress_counter_label' => '', 'progress_notice' => '']));
+expect_progress(!str_contains($html, '<strong>') && !str_contains($html, 'lew-progress__notice') && str_contains($html, 'aria-valuetext="168 / 200 Smaakpunten"'), 'Empty optional text must leave the progressbar accessible.');
+$html = LEWM_Storefront::render_progress_block(1, array_replace($refined, ['progress_notice' => '<script>alert(1)</script>', 'progress_counter_label' => '<img src=x>']));
+expect_progress(!str_contains($html, '<script>') && !str_contains($html, '<img'), 'Notice and counter templates must be escaped.');
 echo "Progress calculations, settings, rendering and privacy checks passed.\n";

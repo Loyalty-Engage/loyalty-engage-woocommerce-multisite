@@ -291,23 +291,26 @@
     container.appendChild(card);
   }
 
+  var rewardsGrid = document.getElementById('lew-rewards-grid');
+  var levelsContainer = document.getElementById('lew-levels');
+  if (!rewardsGrid && !levelsContainer) return;
+
   var catalogPath = '/products?includeAll=1';
   if (!isGuest) catalogPath += '&customerId=' + encodeURIComponent(customerId) + '&customerEmail=' + encodeURIComponent(customerEmail);
   request(catalogPath, { method: 'GET' }).then(function (result) {
-    var rewardsGrid = document.getElementById('lew-rewards-grid');
-    if (!rewardsGrid) return;
-
-    rewardsGrid.innerHTML = '';
+    if (rewardsGrid) rewardsGrid.innerHTML = '';
 
     if (!result.ok || !result.data || !Array.isArray(result.data.matchedProducts)) {
       showMessage((result.data && result.data.message) || 'Kon loyalty producten niet laden.', false);
-      rewardsGrid.innerHTML = '<p>Geen rewards beschikbaar.</p>';
+      renderLevels(collectLevels([]));
+      if (rewardsGrid) rewardsGrid.innerHTML = '<p>Geen rewards beschikbaar.</p>';
       return;
     }
 
     var levels = collectLevels(result.data.matchedProducts);
     var rewardCount = 0;
     renderLevels(levels);
+    if (!rewardsGrid) return;
 
     result.data.matchedProducts.forEach(function (reward) {
       if (!reward || !reward.loyalty) return;
@@ -320,6 +323,7 @@
       rewardsGrid.innerHTML = '<p>Geen rewards beschikbaar.</p>';
     }
   }).catch(function () {
+    renderLevels(collectLevels([]));
     showMessage('Kon loyalty producten niet laden.', false);
     var rewardsGrid = document.getElementById('lew-rewards-grid');
     if (rewardsGrid) rewardsGrid.innerHTML = '<p>Rewards konden niet worden geladen.</p>';
