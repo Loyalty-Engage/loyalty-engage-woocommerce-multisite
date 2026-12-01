@@ -304,6 +304,7 @@ class LEWM_Storefront
         $orders = LEWM_Settings::section_orders();
         $order = $orders[$settings['loyalty_section_order'] ?? 'levels_first'] ?? $orders['levels_first'];
         $sections_html = implode('', array_map(static fn ($key) => $sections[$key], $order));
+        $sections_html .= $logged_in ? self::render_progress_block((int) $user->ID, $settings) : '';
 
         return sprintf(
             '<div id="lew-loyalty-page" class="%10$s" data-customer-id="%1$d" data-customer-email="%2$s" data-api-base="%3$s" data-coins="%4$s" data-points="%5$s" data-current-tier="%6$s" data-next-tier="%7$s" data-points-to-next-tier="%8$s" data-login-url="%11$s">%9$s<div id="lew-message" class="lew-message" aria-live="polite"></div></div>',
@@ -325,6 +326,102 @@ class LEWM_Storefront
     {
         return ($title !== '' ? '<h2>' . esc_html($title) . '</h2>' : '') .
             ($intro !== '' ? '<p class="lew-section__intro">' . nl2br(esc_html($intro)) . '</p>' : '');
+    }
+
+    public static function level_progress(array $data, array $levels): array
+    {
+        $current = trim((string) ($data['current'] ?? ''));
+        $next = trim((string) ($data['next'] ?? ''));
+        $result = ['state' => 'unknown', 'current' => $current, 'next' => $next, 'points' => 0, 'target' => 0, 'remaining' => 0, 'percentage' => 0];
+        if (!is_numeric($data['points'] ?? null) || (float) $data['points'] < 0) {
+            return $result;
+        }
+        $points = max(0, (int) $data['points']);
+        $result['points'] = $points;
+        $current_index = null;
+        foreach ($levels as $index => $level) {
+            if ($current !== '' && strtolower($level['name']) === strtolower($current)) {
+                $current_index = $index;
+                break;
+            }
+        }
+        $explicit_next = $next !== '';
+        if (!$explicit_next && $current_index !== null) {
+            if (!isset($levels[$current_index + 1])) {
+                $result['state'] = 'complete';
+                $result['percentage'] = 100;
+                return $result;
+            }
+            $next = $levels[$current_index + 1]['name'];
+        }
+        if ($next === '' || strtolower($next) === strtolower($current)) {
+            return $result;
+        }
+        $result['next'] = $next;
+        $remaining = $data['remaining'] ?? '';
+        if ($explicit_next && is_numeric($remaining) && (float) $remaining >= 0) {
+            // The contact's remaining points take precedence over configured thresholds.
+            $target = $points + (int) $remaining;
+        } else {
+            $target = 0;
+            foreach ($levels as $level) {
+                if (strtolower($level['name']) === strtolower($next)) {
+                    $target = max(0, (int) $level['requiredPoints']);
+                    break;
+                }
+            }
+        }
+        if ($target <= 0) {
+            return $result;
+        }
+        $result['state'] = 'progress';
+        $result['target'] = $target;
+        $result['remaining'] = max(0, $target - $points);
+        $result['percentage'] = min(100, max(0, round($points / $target * 100, 1)));
+        return $result;
+    }
+
+    public static function render_progress_block(int $user_id, array $settings): string
+    {
+        if ($user_id <= 0 || ($settings['progress_block_enabled'] ?? 'no') !== 'yes') {
+            return '';
+        }
+        $settings = array_merge(LEWM_Settings::progress_defaults(), $settings);
+        $progress = self::level_progress([
+            'current' => self::get_customer_loyalty_value($user_id, 'lew_current_tier'),
+            'next' => self::get_customer_loyalty_value($user_id, 'lew_next_tier'),
+            'points' => self::get_customer_loyalty_value($user_id, 'lew_points'),
+            'remaining' => self::get_customer_loyalty_value($user_id, 'lew_points_to_next_tier'),
+        ], self::parse_loyalty_levels((string) ($settings['loyalty_levels'] ?? '')));
+        $variables = [
+            '{{currentTier}}' => $progress['current'], '{{nextTier}}' => $progress['next'],
+            '{{points}}' => number_format_i18n($progress['points']), '{{target}}' => number_format_i18n($progress['target']),
+            '{{remaining}}' => number_format_i18n($progress['remaining']), '{{percentage}}' => number_format_i18n($progress['percentage'], 1),
+            '{{pointsLabel}}' => (string) ($settings['ui_points_label'] ?? 'punten'),
+        ];
+        $text = static fn ($key) => esc_html(strtr((string) $settings[$key], $variables));
+        $html = '<section id="lew-progress-section" class="lew-section lew-progress is-' . esc_attr($progress['state']) . '">';
+        $html .= '<div class="lew-progress__header"><span class="lew-progress__icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 27C5 29 5 10 18 12C21 2 41 2 45 12C59 9 61 29 45 27V36H20Z"/><path d="M21 36V45C21 61 44 61 44 45V36M27 48Q32 54 38 48"/><circle cx="27" cy="42" r="1"/><circle cx="38" cy="42" r="1"/></svg></span><div><p class="lew-progress__eyebrow">' . $text('progress_current_label') . '</p>';
+        if ($progress['current'] !== '') {
+            $html .= '<h2 class="lew-progress__title">' . esc_html($progress['current']) . '</h2>';
+        }
+        $html .= '</div></div>';
+        if ($progress['state'] === 'progress') {
+            $summary = $variables['{{points}}'] . ' / ' . $variables['{{target}}'];
+            $html .= '<div class="lew-progress__summary"><span>' . $text('progress_next_label') . '</span><strong>' . esc_html($summary) . '</strong></div>';
+            $html .= '<div class="lew-progress__track" role="progressbar" aria-label="' . $text('progress_next_label') . '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . esc_attr((string) $progress['percentage']) . '" aria-valuetext="' . esc_attr($summary . ' ' . $variables['{{pointsLabel}}']) . '"><span class="lew-progress__fill" style="--lew-progress-percent:' . esc_attr((string) $progress['percentage']) . '%"></span></div>';
+            $html .= '<p class="lew-progress__percentage">' . esc_html($variables['{{percentage}}']) . '%</p><p class="lew-progress__message">' . $text('progress_remaining_label') . '</p>';
+        } else {
+            $html .= '<p class="lew-progress__message">' . $text($progress['state'] === 'complete' ? 'progress_complete_label' : 'progress_unknown_label') . '</p>';
+        }
+        if ($settings['progress_intro'] !== '') {
+            $html .= '<p class="lew-progress__intro">' . nl2br($text('progress_intro')) . '</p>';
+        }
+        $url = esc_url((string) $settings['progress_button_url'], ['http', 'https']);
+        if ($url !== '' && $settings['progress_button_label'] !== '') {
+            $html .= '<a class="lew-progress__button" href="' . $url . '"><span>' . $text('progress_button_label') . '</span><span aria-hidden="true">&#8594;</span></a>';
+        }
+        return $html . '</section>';
     }
 
     public static function parse_loyalty_levels(string $input): array

@@ -41,6 +41,21 @@ class LEWM_Settings
         ];
     }
 
+    public static function progress_defaults(): array
+    {
+        return [
+            'progress_block_enabled' => 'no',
+            'progress_current_label' => 'Jouw huidige titel',
+            'progress_next_label' => 'Op weg naar {{nextTier}}',
+            'progress_remaining_label' => 'Nog maar {{remaining}} {{pointsLabel}} tot je volgende titel!',
+            'progress_intro' => 'Iedere aankoop brengt je dichter bij nieuwe voordelen.',
+            'progress_complete_label' => 'Je hebt de hoogste titel bereikt.',
+            'progress_unknown_label' => 'Je voortgang naar de volgende titel is nog niet beschikbaar.',
+            'progress_button_label' => 'Ontdek alle shops',
+            'progress_button_url' => '',
+        ];
+    }
+
     public static function boot(): void
     {
         add_action('admin_menu', [self::class, 'register_menu']);
@@ -54,7 +69,7 @@ class LEWM_Settings
 
     public static function defaults(): array
     {
-        return array_merge(self::page_text_defaults(), [
+        return array_merge(self::page_text_defaults(), self::progress_defaults(), [
             'module_enabled' => 'yes',
             'api_base_url' => 'https://app.loyaltyengage.tech/api/v1',
             'client_id' => '',
@@ -228,6 +243,15 @@ class LEWM_Settings
         foreach (self::page_text_defaults() as $key => $default) {
             $sanitized[$key] = sanitize_text_field((string) $merged[$key]);
         }
+        foreach (self::progress_defaults() as $key => $default) {
+            if ($key === 'progress_block_enabled') {
+                $sanitized[$key] = $is_enabled($merged[$key]);
+            } elseif ($key === 'progress_button_url') {
+                $sanitized[$key] = esc_url_raw(trim((string) $merged[$key]), ['http', 'https']);
+            } else {
+                $sanitized[$key] = sanitize_textarea_field((string) $merged[$key]);
+            }
+        }
         return array_diff_key($sanitized, array_flip(LEWM_Network::KEYS));
     }
 
@@ -250,6 +274,7 @@ class LEWM_Settings
             'orders' => ['title' => 'Orders en synchronisatie', 'fields' => ['order_export_enabled', 'purchase_export_statuses', 'return_export_enabled', 'review_export_enabled', 'customer_sync_enabled']],
             'rewards' => ['title' => 'Rewards en winkelwagen', 'fields' => ['discount_reward_mode', 'max_loyalty_products_per_cart', 'minimum_order_value', 'minimum_order_value_message', 'loyalty_product_removed_message', 'free_shipping_enabled', 'free_shipping_tiers', 'loyalty_shop_personalization_enabled', 'loyalty_shop_personalization_tags', 'loyalty_shop_display_mode']],
             'levels' => ['title' => 'Levels', 'fields' => ['loyalty_levels']],
+            'voortgang' => ['title' => 'Voortgangsblok', 'fields' => array_keys(self::progress_defaults())],
             'teksten' => ['title' => 'Teksten en weergave', 'fields' => array_merge(['pdp_points_enabled', 'pdp_points_per_currency_unit', 'pdp_points_label', 'pdp_usp_label', 'expose_customer_meta', 'account_block_title', 'levels_title', 'levels_intro', 'rewards_title', 'rewards_intro'], array_keys(self::page_text_defaults()), array_values(array_filter(array_keys(self::defaults()), static fn ($key) => str_starts_with($key, 'le_'))))],
             'stijl' => ['title' => 'Vormgeving', 'fields' => ['loyalty_section_order', 'loyalty_overview_style', 'loyalty_reward_layout', 'reward_uniform_cards_enabled', 'loyalty_custom_css']],
         ];
@@ -315,6 +340,15 @@ class LEWM_Settings
             'loyalty_overview_style' => 'Weergave saldo-overzicht',
             'loyalty_reward_layout' => 'Weergave beloningen',
             'reward_uniform_cards_enabled' => 'Gelijke beloningskaarten',
+            'progress_block_enabled' => 'Vierde blok met levelvoortgang tonen',
+            'progress_current_label' => 'Label huidige titel',
+            'progress_next_label' => 'Label volgende titel',
+            'progress_remaining_label' => 'Tekst resterende levelpunten',
+            'progress_intro' => 'Toelichting',
+            'progress_complete_label' => 'Tekst bij hoogste titel',
+            'progress_unknown_label' => 'Tekst bij onbekende voortgang',
+            'progress_button_label' => 'Knoptekst',
+            'progress_button_url' => 'Knoplink',
             'ui_coins_label' => 'Naam inwisselbaar saldo (coins)',
             'ui_points_label' => 'Naam levelpunten (points)',
             'ui_current_level' => 'Label huidige titel',
@@ -352,6 +386,10 @@ class LEWM_Settings
             'loyalty_shop_display_mode' => ['prioritize_matches' => 'Alle rewards, matches eerst', 'only_matching' => 'Alleen matches'],
         ];
         $help = [
+            'progress_block_enabled' => 'Optioneel vierde blok, onder de overige secties. Alleen zichtbaar voor ingelogde klanten; gebruikt levelpunten, nooit coins.',
+            'progress_next_label' => 'Variabelen: {{currentTier}}, {{nextTier}}, {{points}}, {{target}}, {{remaining}}, {{percentage}}, {{pointsLabel}}.',
+            'progress_remaining_label' => 'Dezelfde variabelen zijn beschikbaar. Het puntenlabel komt uit Teksten en weergave > Naam levelpunten.',
+            'progress_button_url' => 'Bijvoorbeeld /shops/ of een volledige https-URL. De knop wordt alleen getoond wanneer link en knoptekst zijn ingevuld. Een relatief pad verwijst naar de huidige shop.',
             'purchase_export_statuses' => 'Komma-gescheiden, bijvoorbeeld processing,completed.',
             'max_loyalty_products_per_cart' => '0 betekent geen maximum. Coins worden uitsluitend door Loyalty Engage afgeschreven.',
             'minimum_order_value' => 'Regulier winkelwagensubtotaal, exclusief loyaltyproducten.',
@@ -400,7 +438,7 @@ class LEWM_Settings
                         <select id="lewm-<?php echo esc_attr($key); ?>" name="settings[<?php echo esc_attr($key); ?>]">
                         <?php foreach ($choices[$key] as $option => $text) : ?><option value="<?php echo esc_attr($option); ?>" <?php selected($value, $option); ?>><?php echo esc_html($text); ?></option><?php endforeach; ?>
                         </select>
-                    <?php elseif (in_array($key, ['loyalty_custom_css', 'loyalty_levels', 'minimum_order_value_message', 'loyalty_product_removed_message', 'levels_intro', 'rewards_intro'], true)) : ?>
+                    <?php elseif (in_array($key, ['loyalty_custom_css', 'loyalty_levels', 'minimum_order_value_message', 'loyalty_product_removed_message', 'levels_intro', 'rewards_intro', 'progress_intro'], true)) : ?>
                         <textarea class="large-text<?php echo $key === 'loyalty_custom_css' ? ' code' : ''; ?>" rows="<?php echo $key === 'loyalty_custom_css' ? '10' : '4'; ?>" id="lewm-<?php echo esc_attr($key); ?>" name="settings[<?php echo esc_attr($key); ?>]"><?php echo esc_textarea($value); ?></textarea>
                     <?php else : ?>
                         <input class="regular-text" type="text" id="lewm-<?php echo esc_attr($key); ?>" name="settings[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($value); ?>">

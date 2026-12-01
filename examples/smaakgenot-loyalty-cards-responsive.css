@@ -1,5 +1,5 @@
 /* Complete replacement CSS for Netwerkbeheer > Loyalty Engage > Vormgeving.
- * Compatible with Multisite 0.4.6; select the banner layout in Vormgeving.
+ * Compatible with Multisite 0.4.7; select the banner layout in Vormgeving.
  * Images, titles, subtitles and coin labels come from reward data/settings.
  */
 #lew-loyalty-page {
@@ -546,3 +546,20 @@
   line-height: 1.4;
   letter-spacing: normal;
 }
+
+/* Fourth block: current title and level-point progress. */
+#lew-loyalty-page > #lew-progress-section { order: 3; }
+#lew-loyalty-page > #lew-message { order: 4; }
+#lew-loyalty-page .lew-progress {
+  --lew-progress-text: var(--sg-navy);
+  --lew-progress-muted: var(--sg-text);
+  --lew-progress-track: #e4f3ff;
+  --lew-progress-fill: #85cefa;
+  --lew-progress-button: #052d65;
+  border-radius: 22px;
+}
+#lew-loyalty-page .lew-progress__title,
+#lew-loyalty-page .lew-progress__message { font-family: Georgia, "Times New Roman", serif; }
+#lew-loyalty-page .lew-progress__title { font-size: clamp(26px, 4vw, 36px); }
+#lew-loyalty-page .lew-progress__message { font-size: 22px; }
+#lew-loyalty-page .lew-progress__button { font-family: inherit; }

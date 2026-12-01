@@ -1,11 +1,32 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.6 is published through the normal multisite release channel so the
+Version 0.4.7 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
+
+## Optional fourth progress block (0.4.7)
+
+**Network Admin > Loyalty Engage > Voortgangsblok** enables a fourth section after
+the overview, levels and rewards. It is off by default and only renders for logged-in
+customers. Labels, explanatory text, highest/unknown-state messages, button label
+and button URL are managed centrally. The button requires both a valid URL and label;
+a relative path such as `/shops/` points to the current shop.
+
+The block uses shared level points, current/next tier and points remaining, never
+spendable coins. Contact remaining points take precedence; if unavailable, configured
+levels can supply a threshold only when the relevant title is known. Progress shows
+total points versus the next threshold (168/200 = 84%), not coins or points earned
+within a tier. Unknown titles do not imply highest-tier completion. A known final
+configured tier can show completion when no explicit next tier is supplied.
+
+Text variables: `{{currentTier}}`, `{{nextTier}}`, `{{points}}`, `{{target}}`,
+`{{remaining}}`, `{{percentage}}`, `{{pointsLabel}}`. The points label comes from
+**Teksten en weergave**. Style `.lew-progress` and its child classes through
+**Vormgeving > Eigen CSS**; CSS variables control colors. The customer stylesheet
+includes a matching treatment. Existing customer CSS can override visual ordering.
 
 ## Reward names and existing subtitles (0.4.6)
 

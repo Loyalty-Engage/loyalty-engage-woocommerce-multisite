@@ -84,4 +84,11 @@ try {
     LEWM_Settings::prepare_section('unknown', [], $current);
     throw new RuntimeException('Unknown sections must be rejected.');
 } catch (InvalidArgumentException $expected) {}
+$saved = LEWM_Settings::prepare_section('voortgang', ['progress_block_enabled' => 'yes', 'progress_button_url' => '/shops/', 'progress_button_label' => 'Ontdek {{currentTier}}', 'progress_intro' => '<b>Een tekst</b>'], $current);
+if ($saved['progress_block_enabled'] !== 'yes' || $saved['progress_button_url'] !== '/shops/' || $saved['progress_button_label'] !== 'Ontdek {{currentTier}}' || $saved['progress_intro'] !== 'Een tekst' || $saved['levels_title'] !== 'Existing title') {
+    throw new RuntimeException('Progress settings must save centrally and preserve other sections.');
+}
+if (LEWM_Settings::defaults()['progress_block_enabled'] !== 'no') {
+    throw new RuntimeException('Existing installs must not gain an unsolicited fourth block.');
+}
 echo "Appearance settings and output tests passed.\n";

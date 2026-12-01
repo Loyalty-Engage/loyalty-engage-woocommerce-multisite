@@ -43,7 +43,11 @@ if (str_contains($html, 'Saldo ')) {
     throw new RuntimeException('Guests must not see a personal balance introduction.');
 }
 LEWM_Settings::$overrides = ['loyalty_section_order' => 'rewards_first', 'reward_uniform_cards_enabled' => 'yes', 'ui_guest_intro' => '<script>test</script>'];
+LEWM_Settings::$overrides['progress_block_enabled'] = 'yes';
 $html = LEWM_Storefront::render_loyalty_page();
+if (str_contains($html, 'id="lew-progress-section"')) {
+    throw new RuntimeException('Guests must never get the personal fourth block.');
+}
 if (strpos($html, 'id="lew-rewards-section"') > strpos($html, 'id="lew-levels-section"') || !str_contains($html, 'lew-uniform-cards') || str_contains($html, '<script>')) {
     throw new RuntimeException('Section order, card setting or escaped guest intro failed.');
 }
