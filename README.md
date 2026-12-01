@@ -1,13 +1,13 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.7 is published through the normal multisite release channel so the
+Version 0.4.8 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
 
-## Independent page blocks (unreleased)
+## Independent page blocks (0.4.8)
 
 **Network Admin > Loyalty Engage > Blokken** contains independent switches for
 the overview, titles, rewards and progress block. The progress switch moves here;
@@ -18,7 +18,7 @@ Level conditions still apply to claims when the title list is hidden. Titles can
 render without the reward grid; the catalog is not fetched when both are disabled.
 The overview switch affects the loyalty page, not unrelated account widgets.
 
-## Refined progress text (unreleased)
+## Refined progress text (0.4.8)
 
 The progress block additionally supports a configurable counter template, optional
 percentage and an optional information notice. Empty remaining-point messages are
