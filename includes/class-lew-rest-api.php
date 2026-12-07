@@ -90,12 +90,18 @@ class LEWM_Rest_API
         }
 
         $products = LEWM_Storefront::get_cached_catalog_products();
+        $badge_labels = LEWM_Settings::parse_reward_badges((string) (LEWM_Settings::get_settings()['reward_badge_labels'] ?? ''));
         $customer_ref = (string) ($request->get_param('customerId') ?: $request->get_param('customerEmail') ?: '');
 
         $matched = array_values(array_map(
-            static function (array $product) {
+            static function (array $product) use ($badge_labels) {
                 $match = LEWM_Storefront::match_loyalty_product_to_wc_product($product);
-                return LEWM_Storefront::build_matched_product($product, $match);
+                $matched_product = LEWM_Storefront::build_matched_product($product, $match);
+                $sku = (string) ($product['sku'] ?? '');
+                if (isset($badge_labels[$sku])) {
+                    $matched_product['storefront']['badgeLabel'] = $badge_labels[$sku];
+                }
+                return $matched_product;
             },
             $products
         ));

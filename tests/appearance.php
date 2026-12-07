@@ -13,10 +13,13 @@ function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
 function esc_url_raw($value) { return $value; }
 function untrailingslashit($value) { return rtrim($value, '/'); }
 function absint($value) { return abs((int) $value); }
+function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
+function sanitize_email($value) { return trim($value); }
 require_once dirname(__DIR__) . '/includes/class-lew-settings.php';
 require_once dirname(__DIR__) . '/includes/class-lew-storefront.php';
 
 $settings = LEWM_Settings::sanitize([
+    'reward_badge_labels' => "OLIVE-1|<b>Olijfolie</b>\nBOSSEM-1|Overnachting",
     'ui_coins_label' => 'Smaakpunten',
     'ui_points_label' => 'Smaakpunten',
     'ui_current_level' => 'Jouw titel',
@@ -29,6 +32,12 @@ $settings = LEWM_Settings::sanitize([
     'rewards_intro' => 'Je saldo: {{coins}} coins',
     'loyalty_custom_css' => '#lew-loyalty-page > .lew-section { color: red; }',
 ]);
+if (LEWM_Settings::parse_reward_badges($settings['reward_badge_labels']) !== ['OLIVE-1' => 'Olijfolie', 'BOSSEM-1' => 'Overnachting']) {
+    throw new RuntimeException('Per-reward badge settings must survive sanitization and strip markup.');
+}
+if (LEWM_Settings::parse_reward_badges("\nINVALID\n|Empty SKU\nA|\n A | First \n A | Last\n123|Numeric SKU") !== ['A' => 'Last', 123 => 'Numeric SKU']) {
+    throw new RuntimeException('Badge rules must ignore empty entries and consistently resolve duplicate SKUs.');
+}
 foreach (['ui_coins_label' => 'Smaakpunten', 'ui_points_label' => 'Smaakpunten', 'ui_current_level' => 'Jouw titel', 'loyalty_section_order' => 'rewards_first', 'loyalty_overview_style' => 'cards', 'reward_uniform_cards_enabled' => 'yes'] as $key => $value) {
     if ($settings[$key] !== $value) { throw new RuntimeException('Custom page setting not preserved: ' . $key); }
 }
@@ -106,6 +115,7 @@ function current_user_can($capability) { return $capability === 'manage_network_
 function network_admin_url($path) { return 'https://network.example/' . $path; }
 function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function esc_textarea($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 function checked($value, $expected) { if ($value === $expected) { echo 'checked="checked"'; } }
 function wp_nonce_field($action) {}
 function submit_button($label) {}
@@ -119,5 +129,28 @@ foreach (['overview', 'levels', 'rewards', 'progress'] as $block) {
     if (!preg_match('/<input[^>]*id="lewm-' . $block . '_block_enabled"[^>]*>/', $admin_html, $match) || str_contains($match[0], 'checked=') !== ($block !== 'progress')) {
         throw new RuntimeException('Incorrect block checkbox or legacy default: ' . $block);
     }
+}
+$saved = LEWM_Settings::prepare_section('reward-mails', ['physical_reward_notifications_enabled' => 'yes', 'physical_reward_notification_email' => ' orders@example.test '], $current);
+if ($saved['physical_reward_notifications_enabled'] !== 'yes' || $saved['physical_reward_notification_email'] !== 'orders@example.test' || $saved['levels_title'] !== 'Existing title') {
+    throw new RuntimeException('Physical notification settings must be central and preserve unrelated settings.');
+}
+if (LEWM_Settings::notification_email("orders@example.test\r\nBcc: other@example.test") !== '' || LEWM_Settings::defaults()['physical_reward_notifications_enabled'] !== 'no') {
+    throw new RuntimeException('Notification email must reject invalid addresses and remain opt-in.');
+}
+ob_start();
+LEWM_Settings::render_page('reward-mails');
+$mail_admin = ob_get_clean();
+if (!str_contains($mail_admin, 'id="lewm-physical_reward_notifications_enabled"') || !str_contains($mail_admin, 'type="email"')) {
+    throw new RuntimeException('Network admins must be able to configure notification delivery.');
+}
+ob_start();
+LEWM_Settings::render_page('teksten');
+$text_admin = ob_get_clean();
+if (!preg_match('/<textarea[^>]*id="lewm-reward_badge_labels"/', $text_admin)) {
+    throw new RuntimeException('Network admins must be able to edit per-reward badge rules.');
+}
+$saved = LEWM_Settings::prepare_section('teksten', ['reward_badge_labels' => "OLIVE|Olijfolie\nBOSSEM|Overnachting"], $current);
+if (LEWM_Settings::parse_reward_badges($saved['reward_badge_labels']) !== ['OLIVE' => 'Olijfolie', 'BOSSEM' => 'Overnachting'] || $saved['order_export_enabled'] !== 'no' || $saved['review_export_enabled'] !== 'yes') {
+    throw new RuntimeException('Badge edits must preserve unrelated integration preferences.');
 }
 echo "Appearance settings and output tests passed.\n";

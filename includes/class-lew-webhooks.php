@@ -23,10 +23,6 @@ class LEWM_Webhooks
         }
 
         $settings = LEWM_Settings::get_settings();
-        if ($settings['order_export_enabled'] !== 'yes') {
-            return;
-        }
-
         $configured_statuses = array_values(array_filter(array_map('trim', explode(',', (string) ($settings['purchase_export_statuses'] ?? '')))));
         if ($configured_statuses && !in_array($to_status, $configured_statuses, true)) {
             return;
@@ -39,6 +35,9 @@ class LEWM_Webhooks
         }
 
         self::confirm_physical_redemptions($order);
+        if ($settings['order_export_enabled'] !== 'yes') {
+            return;
+        }
         self::mark_discount_codes_as_redeemed($order);
         self::clear_active_points_coupon_after_order($order);
 

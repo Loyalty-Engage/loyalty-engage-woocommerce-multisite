@@ -22,6 +22,7 @@ class LEWM_Plugin
         LEWM_Settings::boot();
         LEWM_Outbox::boot();
         LEWM_Webhooks::boot();
+        LEWM_Physical_Notifications::boot();
         LEWM_Shipping::boot();
         LEWM_Storefront::boot();
         LEWM_Personalizations::boot();

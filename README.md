@@ -1,11 +1,64 @@
 # Loyalty Engage for WooCommerce Multisite
 
-Version 0.4.8 is published through the normal multisite release channel so the
+Version 0.4.9 is published through the normal multisite release channel so the
 WordPress updater can offer it to multisite installations. Its repository, plugin
 directory and update channel remain separate from the single-site edition.
 See [MULTISITE-DEVELOPMENT.md](MULTISITE-DEVELOPMENT.md) for tested flows and the
 remaining production-rollout checks. Normal release status does not replace
 merchant-specific staging validation or a database backup.
+
+## Individual reward badges (0.4.9)
+
+**Network Admin > Loyalty Engage > Teksten en weergave > Badge per beloning (SKU)**
+sets a label per Loyalty Engage product, centrally across all shops. Use one
+`SKU|label` rule per line, for example `OLIVE-1|Olijfolie` and
+`BOSSEM-1|Overnachting`. Use the exact SKU from Loyalty Engage; comparison is
+case-sensitive. Empty/invalid rules are ignored; the last nonempty rule for a SKU
+wins. Removing a rule restores the existing global product-type badge.
+
+The public product response includes a `storefront.badgeLabel` for configured
+products, even without a WooCommerce product match. The plugin's loyalty-page
+renderer escapes and displays this text instead of the global type label. No
+customer-injected JavaScript or custom CSS is needed. Rules are applied after
+catalog caching, so they do not depend on refreshing the upstream product cache.
+Prices, redemption rules, personalization and product titles are unchanged.
+
+## Physical reward notifications (0.4.9)
+
+Physical rewards still use the standard WooCommerce flow: reserve/add the reward,
+finish checkout, then confirm the purchase through Loyalty Engage at the configured
+purchase statuses. Confirmation no longer depends on the general Purchase-event
+export toggle. No new automatic checkout, partner-system order or payment method
+is introduced.
+
+- **Network Admin > Loyalty Engage > Beloningsmails** enables additional notification
+  emails and configures one required default recipient. This is off by default.
+- **WooCommerce product > Product data > General > Loyalty Engage partner e-mail**
+  configures the partner for that reward. Variations can override the address;
+  an empty variation address inherits the parent's address. Products remain shop-local.
+- Checkout snapshots the partner address on the loyalty order item, including an
+  intentionally empty address. Existing orders without a snapshot fall back to the
+  current product configuration.
+- Extra emails require both a WooCommerce paid status and a matching redemption
+  record with `purchased` status for that order in that shop. Cart additions,
+  failed/pending reservations, cancelled orders and ordinary products do not qualify.
+- The default recipient receives all confirmed physical rewards from the order.
+  Partners receive separate messages containing only their own reward items, plus
+  order reference, customer name/email and delivery address (billing address as
+  fallback). Unrelated products, payment details, totals and order-access keys are
+  not included. Configure only partners authorized to fulfill these rewards.
+- Successful mailer acceptance is recorded per recipient and order item, with an
+  order lock against concurrent delivery. WordPress mail acceptance is not proof
+  of inbox delivery; verify the site's SMTP/transactional email setup separately.
+- Failed sends are logged and leave an order note. Later relevant status changes,
+  or **Order actions > Loyalty Engage: verstuur ontbrekende beloningsmails**, retry
+  only missing sends. This action does not retry failed Loyalty Engage purchases.
+- No default address means no extra messages, even if a product partner is set.
+  Native WooCommerce/multivendor notifications remain unchanged and may already
+  notify partners; check for overlapping flows before enabling the extra mail.
+
+These are fulfillment notifications, not a direct API order to the partner. The
+partner still handles delivery/appointments according to the agreed process.
 
 ## Independent page blocks (0.4.8)
 

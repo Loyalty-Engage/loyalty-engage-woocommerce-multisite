@@ -85,6 +85,8 @@ class LEWM_Settings
             'review_export_enabled' => 'no',
             'customer_sync_enabled' => 'yes',
             'discount_reward_mode' => 'woocommerce_coupon',
+            'physical_reward_notifications_enabled' => 'no',
+            'physical_reward_notification_email' => '',
             'max_loyalty_products_per_cart' => '0',
             'minimum_order_value' => '0',
             'minimum_order_value_message' => 'Je winkelmand moet minimaal {{minimum}} zijn om loyalty rewards toe te voegen. Huidig subtotaal: {{current}}.',
@@ -101,6 +103,7 @@ class LEWM_Settings
             'levels_intro' => 'Bekijk welke levels je al hebt bereikt en welke nog voor je liggen.',
             'rewards_title' => 'Cadeaus en cadeaubonnen',
             'rewards_intro' => 'Je hebt {{coins}} {{coinsLabel}} om in te wisselen. Ontdek alle rewards, ook wanneer je nog {{coinsLabel}} of een hoger level nodig hebt.',
+            'reward_badge_labels' => '',
             'loyalty_custom_css' => '',
             'overview_block_enabled' => 'yes',
             'levels_block_enabled' => 'yes',
@@ -206,6 +209,8 @@ class LEWM_Settings
             'discount_reward_mode' => in_array($merged['discount_reward_mode'], ['woocommerce_coupon', 'email_gift_card'], true)
                 ? $merged['discount_reward_mode']
                 : $defaults['discount_reward_mode'],
+            'physical_reward_notifications_enabled' => $is_enabled($merged['physical_reward_notifications_enabled']),
+            'physical_reward_notification_email' => self::notification_email((string) $merged['physical_reward_notification_email']),
             'max_loyalty_products_per_cart' => $sanitize_int($merged['max_loyalty_products_per_cart']),
             'minimum_order_value' => $sanitize_decimal($merged['minimum_order_value']),
             'minimum_order_value_message' => sanitize_textarea_field((string) $merged['minimum_order_value_message']),
@@ -222,6 +227,7 @@ class LEWM_Settings
             'levels_intro' => sanitize_textarea_field((string) $merged['levels_intro']),
             'rewards_title' => sanitize_text_field((string) $merged['rewards_title']),
             'rewards_intro' => sanitize_textarea_field((string) $merged['rewards_intro']),
+            'reward_badge_labels' => sanitize_textarea_field((string) $merged['reward_badge_labels']),
             'loyalty_custom_css' => self::sanitize_custom_css((string) $merged['loyalty_custom_css']),
             'overview_block_enabled' => $is_enabled($merged['overview_block_enabled']),
             'levels_block_enabled' => $is_enabled($merged['levels_block_enabled']),
@@ -270,6 +276,24 @@ class LEWM_Settings
         return str_replace('<', '', wp_strip_all_tags($css));
     }
 
+    public static function notification_email(string $value): string
+    {
+        $value = trim($value);
+        return is_email($value) ? sanitize_email($value) : '';
+    }
+
+    public static function parse_reward_badges(string $input): array
+    {
+        $labels = [];
+        foreach (preg_split('/\r\n|\r|\n/', $input) as $line) {
+            $parts = array_map('trim', explode('|', $line, 2));
+            if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
+                $labels[$parts[0]] = $parts[1];
+            }
+        }
+        return $labels;
+    }
+
     public static function is_module_enabled(): bool
     {
         $settings = self::get_settings();
@@ -282,10 +306,11 @@ class LEWM_Settings
             'algemeen' => ['title' => 'Algemeen', 'fields' => ['module_enabled', 'logger_enabled']],
             'orders' => ['title' => 'Orders en synchronisatie', 'fields' => ['order_export_enabled', 'purchase_export_statuses', 'return_export_enabled', 'review_export_enabled', 'customer_sync_enabled']],
             'rewards' => ['title' => 'Rewards en winkelwagen', 'fields' => ['discount_reward_mode', 'max_loyalty_products_per_cart', 'minimum_order_value', 'minimum_order_value_message', 'loyalty_product_removed_message', 'free_shipping_enabled', 'free_shipping_tiers', 'loyalty_shop_personalization_enabled', 'loyalty_shop_personalization_tags', 'loyalty_shop_display_mode']],
+            'reward-mails' => ['title' => 'Beloningsmails', 'fields' => ['physical_reward_notifications_enabled', 'physical_reward_notification_email']],
             'levels' => ['title' => 'Levels', 'fields' => ['loyalty_levels']],
             'blokken' => ['title' => 'Blokken', 'fields' => ['overview_block_enabled', 'levels_block_enabled', 'rewards_block_enabled', 'progress_block_enabled']],
             'voortgang' => ['title' => 'Voortgangsblok', 'fields' => array_values(array_diff(array_keys(self::progress_defaults()), ['progress_block_enabled']))],
-            'teksten' => ['title' => 'Teksten en weergave', 'fields' => array_merge(['pdp_points_enabled', 'pdp_points_per_currency_unit', 'pdp_points_label', 'pdp_usp_label', 'expose_customer_meta', 'account_block_title', 'levels_title', 'levels_intro', 'rewards_title', 'rewards_intro'], array_keys(self::page_text_defaults()), array_values(array_filter(array_keys(self::defaults()), static fn ($key) => str_starts_with($key, 'le_'))))],
+            'teksten' => ['title' => 'Teksten en weergave', 'fields' => array_merge(['pdp_points_enabled', 'pdp_points_per_currency_unit', 'pdp_points_label', 'pdp_usp_label', 'expose_customer_meta', 'account_block_title', 'levels_title', 'levels_intro', 'rewards_title', 'rewards_intro', 'reward_badge_labels'], array_keys(self::page_text_defaults()), array_values(array_filter(array_keys(self::defaults()), static fn ($key) => str_starts_with($key, 'le_'))))],
             'stijl' => ['title' => 'Vormgeving', 'fields' => ['loyalty_section_order', 'loyalty_overview_style', 'loyalty_reward_layout', 'reward_uniform_cards_enabled', 'loyalty_custom_css']],
         ];
     }
@@ -336,6 +361,8 @@ class LEWM_Settings
             'order_export_enabled' => 'Bestellingen exporteren', 'purchase_export_statuses' => 'Orderstatussen voor export',
             'return_export_enabled' => 'Retouren exporteren', 'review_export_enabled' => 'Reviews exporteren', 'customer_sync_enabled' => 'Klanten synchroniseren',
             'discount_reward_mode' => 'Aflevering cadeaubonnen', 'max_loyalty_products_per_cart' => 'Maximum rewards per winkelwagen',
+            'physical_reward_notifications_enabled' => 'Extra mails voor fysieke beloningen inschakelen',
+            'physical_reward_notification_email' => 'Standaard ontvanger fysieke beloningen',
             'minimum_order_value' => 'Minimaal regulier subtotaal', 'minimum_order_value_message' => 'Melding bij te laag subtotaal',
             'loyalty_product_removed_message' => 'Melding bij verwijderen reward', 'free_shipping_enabled' => 'Gratis verzending op basis van level',
             'free_shipping_tiers' => 'Levels met gratis verzending', 'loyalty_shop_personalization_enabled' => 'Rewards rangschikken op producttags',
@@ -345,6 +372,7 @@ class LEWM_Settings
             'pdp_usp_label' => 'Tekst product-USP',
             'expose_customer_meta' => 'Loyalty-overzicht tonen', 'account_block_title' => 'Titel overzicht',
             'levels_title' => 'Titel levels', 'levels_intro' => 'Ondertitel levels', 'rewards_title' => 'Titel rewards', 'rewards_intro' => 'Ondertitel rewards',
+            'reward_badge_labels' => 'Badge per beloning (SKU)',
             'loyalty_custom_css' => 'Eigen CSS',
             'loyalty_section_order' => 'Volgorde op loyaltypagina',
             'loyalty_overview_style' => 'Weergave saldo-overzicht',
@@ -402,6 +430,8 @@ class LEWM_Settings
             'loyalty_shop_display_mode' => ['prioritize_matches' => 'Alle rewards, matches eerst', 'only_matching' => 'Alleen matches'],
         ];
         $help = [
+            'physical_reward_notifications_enabled' => 'Stuurt extra meldingen na bevestiging bij Loyalty Engage, wanneer de WooCommerce-bestelling in verwerking of afgerond is. Dit vervangt de normale checkout of WooCommerce-mails niet.',
+            'physical_reward_notification_email' => 'Verplicht wanneer de functie aanstaat. Deze ontvanger krijgt alle bevestigde fysieke beloningen. Vul daarnaast per WooCommerce-product een partneradres in; een partner krijgt alleen de bijbehorende producten. Zonder geldig standaardadres worden geen extra mails verstuurd.',
             'overview_block_enabled' => 'Schakelt het overzicht op de loyalty-pagina in of uit, inclusief de inlogmelding voor bezoekers. De bestaande klantgegevens-instelling blijft daarnaast gelden.',
             'levels_block_enabled' => 'Schakelt alleen het titeloverzicht uit, niet de levelvoorwaarden bij het inwisselen.',
             'rewards_block_enabled' => 'Schakelt alleen de beloningskaarten uit. Het titel- en voortgangsblok kunnen los daarvan zichtbaar blijven.',
@@ -424,6 +454,7 @@ class LEWM_Settings
             'pdp_usp_label' => 'Gebruik {{points}} of {X}. Plaats [loyalty_engage_product_usp] in de tekst van je derde USP. Alleen inline tekst, zonder eigen kaart of achtergrond.',
             'pdp_points_per_currency_unit' => 'Basisregel voor de verwachte punten. De order-shortcode gebruikt het orderproducttotaal na korting, exclusief btw en verzending. De product-USP gebruikt de getoonde productprijs. Definitieve punten en bonussen worden door Loyalty Engage bepaald.',
             'rewards_intro' => 'Gebruik {{coins}} voor het gedeelde inwisselbare saldo en {{coinsLabel}} voor de ingestelde naam. Bestaande vrije tekst wordt niet automatisch herschreven.',
+            'reward_badge_labels' => 'Een regel per beloning: SKU|badge. Bijvoorbeeld OLIVE-1|Olijfolie en BOSSEM-1|Overnachting, ieder op een eigen regel. Gebruik exact de SKU uit Loyalty Engage. Geldt voor alle shops, ook zonder WooCommerce-productkoppeling. Zonder regel geldt de algemene badge. Bij dubbele SKU geldt de laatste ingevulde regel.',
             'ui_coins_label' => 'Bijvoorbeeld Smaakpunten. Alleen de zichtbare naam verandert; inwisselen blijft op basis van coins.',
             'ui_points_label' => 'Bijvoorbeeld Smaakpunten. Levelpunten blijven technisch gescheiden van het inwisselbare saldo.',
             'ui_level_from' => 'Variabelen: {{points}}, {{pointsLabel}}.',
@@ -459,8 +490,11 @@ class LEWM_Settings
                         <select id="lewm-<?php echo esc_attr($key); ?>" name="settings[<?php echo esc_attr($key); ?>]">
                         <?php foreach ($choices[$key] as $option => $text) : ?><option value="<?php echo esc_attr($option); ?>" <?php selected($value, $option); ?>><?php echo esc_html($text); ?></option><?php endforeach; ?>
                         </select>
-                    <?php elseif (in_array($key, ['loyalty_custom_css', 'loyalty_levels', 'minimum_order_value_message', 'loyalty_product_removed_message', 'levels_intro', 'rewards_intro', 'progress_intro', 'progress_notice'], true)) : ?>
+                    <?php elseif (in_array($key, ['loyalty_custom_css', 'loyalty_levels', 'reward_badge_labels', 'minimum_order_value_message', 'loyalty_product_removed_message', 'levels_intro', 'rewards_intro', 'progress_intro', 'progress_notice'], true)) : ?>
                         <textarea class="large-text<?php echo $key === 'loyalty_custom_css' ? ' code' : ''; ?>" rows="<?php echo $key === 'loyalty_custom_css' ? '10' : '4'; ?>" id="lewm-<?php echo esc_attr($key); ?>" name="settings[<?php echo esc_attr($key); ?>]"><?php echo esc_textarea($value); ?></textarea>
+                    <?php elseif ($key === 'physical_reward_notification_email') : ?>
+                        <input class="regular-text" type="email" id="lewm-<?php echo esc_attr($key); ?>" name="settings[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($value); ?>">
+                        <?php if ($settings['physical_reward_notifications_enabled'] === 'yes' && $value === '') : ?><p class="description">Vul een geldig standaardadres in. De extra mails worden anders niet verstuurd.</p><?php endif; ?>
                     <?php else : ?>
                         <input class="regular-text" type="text" id="lewm-<?php echo esc_attr($key); ?>" name="settings[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($value); ?>">
                     <?php endif; ?>

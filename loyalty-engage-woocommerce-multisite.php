@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Loyalty Engage for WooCommerce Multisite
  * Description: Loyalty Engage integration for WooCommerce with order export, returns, loyalty rewards, discount redemption and customer sync.
- * Version: 0.4.8
+ * Version: 0.4.9
  * Network: true
  * Author: Loyalty Engage B.V.
  * Requires at least: 6.5
@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LEWM_PLUGIN_VERSION', '0.4.8');
+define('LEWM_PLUGIN_VERSION', '0.4.9');
 define('LEWM_PLUGIN_FILE', __FILE__);
 define('LEWM_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('LEWM_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -29,6 +29,7 @@ require_once LEWM_PLUGIN_DIR . 'includes/class-lew-settings.php';
 require_once LEWM_PLUGIN_DIR . 'includes/class-lew-rest-api.php';
 require_once LEWM_PLUGIN_DIR . 'includes/class-lew-shipping.php';
 require_once LEWM_PLUGIN_DIR . 'includes/class-lew-webhooks.php';
+require_once LEWM_PLUGIN_DIR . 'includes/class-lewm-physical-notifications.php';
 require_once LEWM_PLUGIN_DIR . 'includes/class-lew-storefront.php';
 require_once LEWM_PLUGIN_DIR . 'includes/class-lew-personalizations.php';
 require_once LEWM_PLUGIN_DIR . 'includes/class-lew-plugin.php';

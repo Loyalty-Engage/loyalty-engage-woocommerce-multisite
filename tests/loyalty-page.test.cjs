@@ -43,9 +43,9 @@ async function renderScenario(currentTier = 'Brons', guest = false, pageText = {
     ok: true,
     status: 200,
     json: () => Promise.resolve({ matchedProducts: [
-      { loyalty: { title: 'Later cadeau - Een <img src=x> verblijf', description, imageUrl: 'https://images.example/reward.jpg?size=large&fit=cover', product_type: 'physical', coinPrice: 50, requiredLoyaltyTierName: 'Goud' }, shopify: { image: 'https://images.example/wc-fallback.jpg' }, storefront: { claimable: false } },
+      { loyalty: { title: 'Later cadeau - Een <img src=x> verblijf', description, imageUrl: 'https://images.example/reward.jpg?size=large&fit=cover', product_type: 'physical', coinPrice: 50, requiredLoyaltyTierName: 'Goud' }, shopify: { image: 'https://images.example/wc-fallback.jpg' }, storefront: { claimable: false, badgeLabel: display.badgeLabel || '' } },
       { loyalty: { title: 'Verrassing', product_type: 'future_type', coinPrice: 100 } },
-      { loyalty: { title: 'Cadeaubon', product_type: 'discount_code', coinPrice: 50, sku: 'GIFT-50' }, shopify: { image: 'https://images.example/wc-voucher.jpg' } },
+      { loyalty: { title: 'Cadeaubon', product_type: 'discount_code', coinPrice: 50, sku: 'GIFT-50' }, shopify: { image: 'https://images.example/wc-voucher.jpg' }, storefront: { badgeLabel: display.voucherBadge || '' } },
       { loyalty: { title: 'Gouden cadeau', product_type: 'discount_code', coinPrice: 0, requiredTier: 'Goud', requiredPoints: 1500 } }
     ] })
   }); };
@@ -176,4 +176,13 @@ test('no catalog request is made when both titles and rewards are disabled', asy
   assert.equal(requests.length, 0);
   assert.equal(children.levels.length, 0);
   assert.equal(children.rewards.length, 0);
+});
+
+test('per-reward badges override global labels and remain escaped without changing eligibility', async () => {
+  const { children } = await renderScenario('Brons', false, {}, '', { badgeLabel: 'Olijfolie <img src=x>', voucherBadge: 'Cadeaukaart' });
+  assert.match(children.rewards[0].innerHTML, /<span class="lew-card__type">Olijfolie &lt;img src=x&gt;<\/span>/);
+  assert.doesNotMatch(children.rewards[0].innerHTML, /<img src=x>/);
+  assert.match(children.rewards[0].innerHTML, /disabled.*Binnenkort beschikbaar/);
+  assert.match(children.rewards[2].innerHTML, /<span class="lew-card__type">Cadeaukaart<\/span>/);
+  assert.match(children.rewards[3].innerHTML, /<span class="lew-card__type">Cadeaubon<\/span>/);
 });

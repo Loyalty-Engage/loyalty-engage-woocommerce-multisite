@@ -204,6 +204,7 @@
     var isStorefrontClaimable = type === 'discount' || (type === 'physical' && Boolean(reward.storefront && reward.storefront.claimable));
     var isAvailable = !isGuest && canAfford && tierReached && isStorefrontClaimable;
     var buttonText = label(type === 'discount' ? 'ui_claim_voucher' : 'ui_claim_gift');
+    var badgeLabel = (reward.storefront && reward.storefront.badgeLabel) || (type === 'discount' ? label('ui_voucher_type') : type === 'physical' ? label('ui_gift_type') : 'Reward');
     var lockedText = !isStorefrontClaimable
       ? label('ui_reward_soon')
       : !tierReached
@@ -214,7 +215,7 @@
     card.className = 'lew-card' + (image ? ' has-image' : '') + (isAvailable ? '' : ' is-locked');
     card.innerHTML =
       (image ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="lazy" decoding="async">' : '') +
-      '<span class="lew-card__type">' + escapeHtml(type === 'discount' ? label('ui_voucher_type') : type === 'physical' ? label('ui_gift_type') : 'Reward') + '</span>' +
+      '<span class="lew-card__type">' + escapeHtml(badgeLabel) + '</span>' +
       '<h3 title="' + escapeHtml(title) + '"><span class="lew-card__title">' + rewardTitleHtml(title, reward.loyalty && reward.loyalty.description) + '</span></h3>' +
       '<p class="lew-card__meta">' + coins + ' ' + escapeHtml(text.ui_coins_label) + (requiredTier ? ' • ' + escapeHtml(requiredTier) : '') + (requiredPoints > 0 ? '<span class="lew-card__requirement"> • ' + escapeHtml(label('ui_level_from', { points: requiredPoints })) + '</span>' : '') + '</p>' +
       (isGuest ? '' : buildVariantSelect(reward)) +
